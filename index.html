@@ -674,13 +674,75 @@
     }
     .phrase-label { font-size: 0.78rem; font-weight: 700; color: #D65A31; }
 
+    /* Saisen (Shrine Offering Coin Luck) Guide */
+    .saisen-hero {
+      background: linear-gradient(135deg, #FFF8EB 0%, #FDECE4 100%);
+      border: 2px solid #D65A31;
+      border-radius: 14px;
+      padding: 13px 14px;
+      margin-bottom: 12px;
+    }
+    .saisen-list {
+      display: grid;
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+    .saisen-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 11px;
+      background: #FFFFFF;
+      border: 1px solid #D2E5D8;
+    }
+    .saisen-item.best {
+      background: #F2FAF4;
+      border: 2px solid #3B6E4C;
+    }
+    .saisen-item.bad {
+      background: #FEF6F6;
+      border: 1px solid #F5C6C6;
+    }
+    .coin-badge {
+      min-width: 68px;
+      text-align: center;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 900;
+      background: #E7F3EB;
+      color: #1E462D;
+      flex-shrink: 0;
+    }
+    .saisen-item.best .coin-badge {
+      background: #3B6E4C;
+      color: #FFFFFF;
+    }
+    .saisen-item.bad .coin-badge {
+      background: #FEE2E2;
+      color: #991B1B;
+    }
+    .saisen-meaning {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #0F172A;
+      line-height: 1.35;
+    }
+    .saisen-item.bad .saisen-meaning { color: #991B1B; }
+    .saisen-jp {
+      font-size: 0.75rem;
+      color: #64748B;
+      margin-top: 2px;
+    }
+
     .modal-backdrop {
       display: none;
       position: fixed;
       inset: 0;
       z-index: 100;
       background: rgba(15, 23, 42, 0.88);
-      padding: 20px;
+      padding: 16px;
       align-items: center;
       justify-content: center;
     }
@@ -693,6 +755,12 @@
       border-radius: 20px;
       padding: 24px 20px;
       text-align: center;
+    }
+    .modal-box.scrollable {
+      max-height: 86vh;
+      overflow-y: auto;
+      text-align: left;
+      padding: 18px 16px;
     }
     .modal-jp { font-size: 1.72rem; font-weight: 900; line-height: 1.42; margin: 14px 0; word-break: break-word; }
     .modal-sub { font-size: 0.98rem; color: #475569; margin-bottom: 18px; }
@@ -897,25 +965,36 @@
     <div id="pocketListContainer"></div>
   </section>
 
-  <!-- ==================== TAB 4: 給司機/店員看 ==================== -->
+  <!-- ==================== TAB 4: 指讀・參拜 ==================== -->
   <section id="tab-driver" class="view-panel">
     <div class="day-heading-row">
-      <h2 class="day-heading">給司機 / 店員看 & 緊急聯絡</h2>
-      <span style="font-size:0.76rem;color:#64748B;font-weight:700;">點擊卡片可全螢幕放大</span>
+      <h2 class="day-heading">日文指讀卡 & 神社賽錢吉凶</h2>
     </div>
 
-    <div class="highlight-box warn">
-      <h3 class="box-title">📞 隨團領隊與緊急聯絡電話（離線速查）</h3>
-      <div style="font-size:0.84rem;color:#334155;display:grid;gap:5px;">
-        <div><strong>領隊 黃景麟（日本漫遊）：</strong><a href="tel:+819076354504" style="color:#B5411D;font-weight:800;text-decoration:underline;">+81-90-7635-4504</a></div>
-        <div><strong>領隊 黃景麟（台灣手機）：</strong><a href="tel:0978758170" style="color:#182F49;font-weight:800;text-decoration:underline;">0978-758-170</a></div>
-        <div><strong>桃機送機人員 小蕭：</strong><a href="tel:0928251747" style="color:#182F49;font-weight:800;text-decoration:underline;">0928-251-747</a>（1/6 03:35 一航泰越捷3號櫃台）</div>
-        <div><strong>心齋橋 GRAND HOTEL 櫃台：</strong><a href="tel:+81662135800" style="color:#182F49;font-weight:800;text-decoration:underline;">+81-6-6213-5800</a></div>
-        <div><strong>國際救援海外急難專線：</strong><a href="tel:+886225636292" style="color:#182F49;font-weight:800;text-decoration:underline;">+886-2-2563-6292</a></div>
+    <div class="mode-switcher" role="tablist" aria-label="指讀與參拜子選單">
+      <button id="subBtnPhrase" class="mode-btn active terracotta" onclick="setDriverSubTab('phrase')">🗣️ 日文指讀 & 聯絡</button>
+      <button id="subBtnSaisen" class="mode-btn" onclick="setDriverSubTab('saisen')">⛩️ 賽錢金額吉凶表</button>
+    </div>
+
+    <!-- Sub-panel A: Japanese Phrase Cards & Emergency Contacts -->
+    <div id="driverSubPanel">
+      <div class="highlight-box warn">
+        <h3 class="box-title">📞 隨團領隊與緊急聯絡電話（離線速查）</h3>
+        <div style="font-size:0.84rem;color:#334155;display:grid;gap:5px;">
+          <div><strong>領隊 黃景麟（日本漫遊）：</strong><a href="tel:+819076354504" style="color:#B5411D;font-weight:800;text-decoration:underline;">+81-90-7635-4504</a></div>
+          <div><strong>領隊 黃景麟（台灣手機）：</strong><a href="tel:0978758170" style="color:#182F49;font-weight:800;text-decoration:underline;">0978-758-170</a></div>
+          <div><strong>桃機送機人員 小蕭：</strong><a href="tel:0928251747" style="color:#182F49;font-weight:800;text-decoration:underline;">0928-251-747</a>（1/6 03:35 一航泰越捷3號櫃台）</div>
+          <div><strong>心齋橋 GRAND HOTEL 櫃台：</strong><a href="tel:+81662135800" style="color:#182F49;font-weight:800;text-decoration:underline;">+81-6-6213-5800</a></div>
+          <div><strong>國際救援海外急難專線：</strong><a href="tel:+886225636292" style="color:#182F49;font-weight:800;text-decoration:underline;">+886-2-2563-6292</a></div>
+        </div>
       </div>
+
+      <div style="font-size:0.78rem;color:#64748B;font-weight:700;margin-bottom:8px;">👇 點擊任一卡片可全螢幕放大給司機或店員看：</div>
+      <div id="driverCardsContainer"></div>
     </div>
 
-    <div id="driverCardsContainer"></div>
+    <!-- Sub-panel B: Saisen Coin Luck Guide -->
+    <div id="saisenSubPanel" style="display:none;"></div>
   </section>
 
   <!-- ==================== TAB 5: 退稅換匯 & 清單 ==================== -->
@@ -1014,6 +1093,18 @@
     </div>
   </div>
 
+  <!-- Quick Popup Modal for Saisen Coin Luck Chart -->
+  <div id="saisenModal" class="modal-backdrop" onclick="closeSaisenModal()">
+    <div class="modal-box scrollable" onclick="event.stopPropagation()">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+        <h3 style="margin:0;font-size:1.05rem;font-weight:900;color:#182F49;">⛩️ 神社賽錢（香油錢）金額吉凶速查</h3>
+        <button class="btn-sm" onclick="closeSaisenModal()">✕ 關閉</button>
+      </div>
+      <div id="saisenModalBody"></div>
+      <button class="btn-sm primary" style="width:100%;padding:11px;font-size:0.92rem;margin-top:6px;" onclick="closeSaisenModal()">關閉速查表</button>
+    </div>
+  </div>
+
   <!-- Sticky Bottom Navigation -->
   <nav class="bottom-nav" aria-label="主選單">
     <button class="nav-btn active" data-tab="itinerary" onclick="switchTab('itinerary')">
@@ -1030,7 +1121,7 @@
     </button>
     <button class="nav-btn" data-tab="driver" onclick="switchTab('driver')">
       <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-      <span>給司機看</span>
+      <span>指讀・參拜</span>
     </button>
     <button class="nav-btn" data-tab="tools" onclick="switchTab('tools')">
       <svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="12" y2="14"/></svg>
@@ -1538,13 +1629,16 @@
         <div class="card">
           <div class="timeline-top"><span class="time-badge">早上</span><span class="tag blue">團體遊覽車</span></div>
           <h3 class="card-title">飯店內用早餐 → 專車前往京都</h3>
-          <p class="card-desc">今晚回大阪記得先在隔壁 24H AEON 超市買好明早（Day 3 06:10 出門衝宇治）的早餐飯糰與熱飲。</p>
+          <p class="card-desc">今晚回大阪記得先在隔壁 24H AEON 超市買好明早（Day 3 06:10 出門衝宇治）的早餐飯糰與熱飲；<strong>超商找零記得把 5円、50円、115円 (100+10+5) 留起來明後天神社參拜用！</strong></p>
         </div>
 
         <div class="card">
           <div class="timeline-top"><span class="time-badge">上午</span><span class="tag green">世界文化遺產</span></div>
           <h3 class="card-title">金閣寺（鹿苑寺）</h3>
           <p class="card-desc">開放 09:00–17:00。三層金色舍利殿倒映鏡湖池，冬季若遇降雪可見夢幻「雪金閣」。</p>
+          <div class="card-actions">
+            <button class="btn-sm" onclick="openSaisenModal()">⛩️ 賽錢吉凶速查</button>
+          </div>
         </div>
 
         <div class="card">
@@ -1681,6 +1775,7 @@
           <div class="card-actions">
             <button class="btn-sm primary" onclick="jumpToDayMap(3)">在路線圖查看</button>
             <button class="btn-sm" onclick="openModal(1)">鳳凰堂日文詢問卡</button>
+            <button class="btn-sm" onclick="openSaisenModal()">⛩️ 賽錢吉凶速查</button>
           </div>
         </div>
 
@@ -1732,6 +1827,10 @@
           <p class="card-desc">
             過朱紅<strong>朝霧橋</strong>抵東岸：拍<strong>宇治十帖之像</strong> → <strong>宇治神社（回頭兔籤）</strong> → 世界遺產<strong>宇治上神社（兔子籤、桐原水）</strong>。
           </p>
+          <div class="card-actions">
+            <button class="btn-sm accent" onclick="openSaisenModal()">⛩️ 賽錢吉凶速查（推薦 115円 / 5円）</button>
+            <a class="btn-sm" href="${navUrl(34.891937, 135.8113055, 'walking')}" target="_blank" rel="noopener">宇治上神社導航 ↗</a>
+          </div>
         </div>
 
         <div class="card">
@@ -1841,6 +1940,7 @@
           <div class="card-actions">
             <button class="btn-sm primary" onclick="jumpToDayMap(4)">看 D4 路線圖</button>
             <button class="btn-sm" onclick="openModal(4)">五條坂計程車日文卡</button>
+            <button class="btn-sm" onclick="openSaisenModal()">⛩️ 賽錢吉凶速查</button>
           </div>
         </div>
 
@@ -1857,6 +1957,9 @@
           <div class="timeline-top"><span class="time-badge">11:45 – 14:05</span><span class="tag">八坂・祇園午餐</span></div>
           <h3 class="card-title">高台寺 → 圓山公園 → 八坂神社 (#24) → 花見小路 (#25) & 祇園白川 (#23)</h3>
           <p class="card-desc">沿寧寧之道經高台寺、圓山公園穿入<strong>八坂神社本殿</strong>，出西樓門逛<strong>花見小路通</strong>與<strong>祇園白川</strong>町家溪流，並在祇園四條周邊吃午餐。</p>
+          <div class="card-actions">
+            <button class="btn-sm" onclick="openSaisenModal()">⛩️ 賽錢吉凶速查</button>
+          </div>
         </div>
 
         <div class="card">
@@ -1865,6 +1968,7 @@
           <p class="card-desc">從祇園四條搭京阪「準急／普通」10 分鐘即達！下午斜陽映照朱紅千本鳥居極美。<strong>體力＆日落攻略：</strong>走到「奧社奉拜所（重輕石）」或半山腰「四辻」看京都夕陽即折返，16:35 前回到表參道吃狐狸煎餅與烤麻糬。</p>
           <div class="card-actions">
             <a class="btn-sm accent" href="${navUrl(34.9670429, 135.7746595, 'transit')}" target="_blank" rel="noopener">伏見稻荷導航 ↗</a>
+            <button class="btn-sm" onclick="openSaisenModal()">⛩️ 賽錢吉凶速查</button>
           </div>
         </div>
 
@@ -1872,6 +1976,9 @@
           <h3 class="box-title">🏮 1/09(六) 晚上回大阪限定彩蛋：今宮戎神社「十日戎（宵戎）」(#8)</h3>
           <div style="font-size:0.83rem;color:#334155;">
             回程搭到北浜轉堺筋線，直接搭到<strong>「惠美須町站 3號出口」</strong>就能逛 1/09～1/11 限定財神祭典與滿滿日本屋台夜市！逛完搭堺筋線 3 分鐘即回長堀橋飯店。
+          </div>
+          <div class="card-actions" style="border-top-color:#F0D5B5;">
+            <button class="btn-sm accent" onclick="openSaisenModal()">⛩️ 求財神賽錢吉凶（推薦 115円 最強）</button>
           </div>
         </div>
       `;
@@ -2494,7 +2601,91 @@
     }).join('');
   }
 
-  // ===================== DRIVER CARDS & MODAL =====================
+  // ===================== DRIVER CARDS, SAISEN GUIDE & MODALS =====================
+  const SAISEN_GOOD = [
+    { coin: '◯ 5 円', zh: '祈求結下好緣分（最經典基本款）', jp: 'ご縁がありますように｜「5円」與「御緣」同音，有孔象徵通達未來' },
+    { coin: '◯ 11 円', zh: '祈求有好良緣', jp: 'いい縁がありますように｜「11 (いい)」＝ 好的緣分' },
+    { coin: '◯ 15 円', zh: '祈求有十足（充分）的緣分', jp: '十分ご縁がありますように｜「15」諧音「十分」＋御緣' },
+    { coin: '◯ 25 円', zh: '祈求有雙重（加倍）的好緣分', jp: '二重にご縁がありますように｜「25」諧音「二重」＋御緣' },
+    { coin: '◯ 45 円', zh: '祈求自始至終都有好緣分', jp: '始終ご縁がありますように｜「45」諧音「始終」＋御緣' },
+    { coin: '◯ 50 円', zh: '祈求有五重（五倍）的好緣分', jp: '五重のご縁がありますように｜50圓硬幣亦有穿孔，極吉利' },
+    { coin: '◯ 55 円', zh: '祈求隨時隨地都有好緣分', jp: 'いつでもご縁がありますように｜「5(いつ)」隨時＋「5」御緣' },
+    { coin: '◯ 100 円', zh: '祈求百般良緣（圓滿百緣）', jp: '100の縁｜單枚百圓好準備、祈求百事結良緣' },
+    { coin: '★ 115 円', zh: '祈求極佳良緣（風水上也是最強開運數字！）', jp: 'いいご縁がありますように（風水的にも最強）｜100+10+5 各一枚最推薦！', best: true },
+    { coin: '◯ 125 円', zh: '祈求有十二萬分的好緣分', jp: '十二分にご縁がありますように｜「125」諧音「十二分」＋御緣' },
+    { coin: '◯ 485 円', zh: '祈求四面八方都湧來好緣分', jp: '四方八方からご縁がありますように｜「48」四方八方＋「5」御緣' }
+  ];
+
+  const SAISEN_BAD = [
+    { coin: '✕ 10 円', zh: '避諱：離緣分越來越遠', jp: '縁から遠ざかる｜「10(とお)」與「遠」同音（單投避諱；湊成115円或兩枚5円則吉）' },
+    { coin: '✕ 65 円', zh: '避諱：沒有像樣的好緣分', jp: 'ろくなご縁がない｜「65(ろくご)」諧音沒有好緣分' },
+    { coin: '✕ 75 円', zh: '避諱：遇到令人哭泣的緣分', jp: '泣くようなご縁にあう｜「7」諧音「泣く（哭泣）」' },
+    { coin: '✕ 95 円', zh: '避諱：遇到痛苦難受的緣分', jp: '苦しいようなご縁にあう｜「9(く)」與「苦」同音' },
+    { coin: '✕ 500 円', zh: '避諱：不會再有更大的效果了（到頂停滯）', jp: 'これ以上大きな硬貨(効果)はない｜「硬貨」與「效果」同音，最大硬幣象徵無更大效果' }
+  ];
+
+  function buildSaisenHtml() {
+    const goodRows = SAISEN_GOOD.map(item => `
+      <div class="saisen-item ${item.best ? 'best' : ''}">
+        <span class="coin-badge">${item.coin}</span>
+        <div>
+          <div class="saisen-meaning">${item.zh}</div>
+          <div class="saisen-jp">${item.jp}</div>
+        </div>
+      </div>
+    `).join('');
+
+    const badRows = SAISEN_BAD.map(item => `
+      <div class="saisen-item bad">
+        <span class="coin-badge">${item.coin}</span>
+        <div>
+          <div class="saisen-meaning">${item.zh}</div>
+          <div class="saisen-jp">${item.jp}</div>
+        </div>
+      </div>
+    `).join('');
+
+    return `
+      <div class="saisen-hero">
+        <div style="font-weight:900;color:#9A3412;font-size:0.93rem;margin-bottom:4px;">⭐ 最強開運首選：115 円（100円＋10円＋5円）或 5 円 / 50 円</div>
+        <div style="font-size:0.8rem;color:#334155;line-height:1.5;">
+          • <strong>⛩️ 神社禮儀</strong>（宇治上/下神社、八坂、伏見稻荷、今宮戎）：輕鞠躬 → 輕放賽錢 → 搖鈴 → <strong>二禮、二拍手、一禮</strong><br/>
+          • <strong>🏯 寺廟禮儀</strong>（金閣寺、平等院、清水寺、高台寺）：輕放賽錢 → <strong>雙手合十靜默祈願（⚠️ 寺廟不拍手）</strong> → 一鞠躬
+        </div>
+      </div>
+
+      <div style="font-size:0.86rem;font-weight:900;color:#2B5B3B;margin:8px 0 6px;">🟢 吉利推薦金額（◯ お賽銭の意味）</div>
+      <div class="saisen-list">${goodRows}</div>
+
+      <div style="font-size:0.86rem;font-weight:900;color:#991B1B;margin:10px 0 6px;">🔴 避諱勿投金額（✕ 諧音不吉）</div>
+      <div class="saisen-list" style="margin-bottom:4px;">${badRows}</div>
+    `;
+  }
+
+  function renderSaisenSection() {
+    const html = buildSaisenHtml();
+    const panel = document.getElementById('saisenSubPanel');
+    const modalBody = document.getElementById('saisenModalBody');
+    if (panel) panel.innerHTML = html;
+    if (modalBody) modalBody.innerHTML = html;
+  }
+
+  function setDriverSubTab(sub) {
+    const isPhrase = sub === 'phrase';
+    document.getElementById('driverSubPanel').style.display = isPhrase ? 'block' : 'none';
+    document.getElementById('saisenSubPanel').style.display = isPhrase ? 'none' : 'block';
+    document.getElementById('subBtnPhrase').className = 'mode-btn' + (isPhrase ? ' active terracotta' : '');
+    document.getElementById('subBtnSaisen').className = 'mode-btn' + (!isPhrase ? ' active matcha' : '');
+  }
+
+  function openSaisenModal() {
+    document.getElementById('saisenModal').classList.add('open');
+  }
+
+  function closeSaisenModal() {
+    document.getElementById('saisenModal').classList.remove('open');
+  }
+
   function renderDriverCards() {
     document.getElementById('driverCardsContainer').innerHTML = DRIVER_CARDS.map((c, idx) => `
       <div class="phrase-card" onclick="openModal(${idx})" style="cursor:pointer;">
@@ -2606,6 +2797,7 @@
     renderPocketCats();
     renderPocketList();
     renderDriverCards();
+    renderSaisenSection();
     renderPrepChecklist();
     convertFromJpy();
     calcTaxRefund();
