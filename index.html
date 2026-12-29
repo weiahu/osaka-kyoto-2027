@@ -968,12 +968,12 @@
   <!-- ==================== TAB 4: 指讀・參拜 ==================== -->
   <section id="tab-driver" class="view-panel">
     <div class="day-heading-row">
-      <h2 class="day-heading">日文指讀卡 & 神社賽錢吉凶</h2>
+      <h2 class="day-heading">日文指讀卡 & 神社參拜攻略</h2>
     </div>
 
     <div class="mode-switcher" role="tablist" aria-label="指讀與參拜子選單">
       <button id="subBtnPhrase" class="mode-btn active terracotta" onclick="setDriverSubTab('phrase')">🗣️ 日文指讀 & 聯絡</button>
-      <button id="subBtnSaisen" class="mode-btn" onclick="setDriverSubTab('saisen')">⛩️ 賽錢金額吉凶表</button>
+      <button id="subBtnSaisen" class="mode-btn" onclick="setDriverSubTab('saisen')">⛩️ 參拜步驟 & 賽錢吉凶</button>
     </div>
 
     <!-- Sub-panel A: Japanese Phrase Cards & Emergency Contacts -->
@@ -993,7 +993,7 @@
       <div id="driverCardsContainer"></div>
     </div>
 
-    <!-- Sub-panel B: Saisen Coin Luck Guide -->
+    <!-- Sub-panel B: Shrine Worship Steps & Saisen Coin Luck Guide -->
     <div id="saisenSubPanel" style="display:none;"></div>
   </section>
 
@@ -1093,11 +1093,11 @@
     </div>
   </div>
 
-  <!-- Quick Popup Modal for Saisen Coin Luck Chart -->
+  <!-- Quick Popup Modal for Shrine Worship Steps & Saisen Coin Luck Chart -->
   <div id="saisenModal" class="modal-backdrop" onclick="closeSaisenModal()">
     <div class="modal-box scrollable" onclick="event.stopPropagation()">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
-        <h3 style="margin:0;font-size:1.05rem;font-weight:900;color:#182F49;">⛩️ 神社賽錢（香油錢）金額吉凶速查</h3>
+        <h3 style="margin:0;font-size:1.03rem;font-weight:900;color:#182F49;">⛩️ 神社參拜步驟 & 賽錢吉凶速查</h3>
         <button class="btn-sm" onclick="closeSaisenModal()">✕ 關閉</button>
       </div>
       <div id="saisenModalBody"></div>
@@ -1637,7 +1637,7 @@
           <h3 class="card-title">金閣寺（鹿苑寺）</h3>
           <p class="card-desc">開放 09:00–17:00。三層金色舍利殿倒映鏡湖池，冬季若遇降雪可見夢幻「雪金閣」。</p>
           <div class="card-actions">
-            <button class="btn-sm" onclick="openSaisenModal()">⛩️ 賽錢吉凶速查</button>
+            <button class="btn-sm" onclick="openSaisenModal()">⛩️ 參拜步驟 & 賽錢速查</button>
           </div>
         </div>
 
@@ -1775,7 +1775,7 @@
           <div class="card-actions">
             <button class="btn-sm primary" onclick="jumpToDayMap(3)">在路線圖查看</button>
             <button class="btn-sm" onclick="openModal(1)">鳳凰堂日文詢問卡</button>
-            <button class="btn-sm" onclick="openSaisenModal()">⛩️ 賽錢吉凶速查</button>
+            <button class="btn-sm" onclick="openSaisenModal()">⛩️ 參拜步驟 & 賽錢速查</button>
           </div>
         </div>
 
@@ -1940,7 +1940,7 @@
           <div class="card-actions">
             <button class="btn-sm primary" onclick="jumpToDayMap(4)">看 D4 路線圖</button>
             <button class="btn-sm" onclick="openModal(4)">五條坂計程車日文卡</button>
-            <button class="btn-sm" onclick="openSaisenModal()">⛩️ 賽錢吉凶速查</button>
+            <button class="btn-sm" onclick="openSaisenModal()">⛩️ 參拜步驟 & 賽錢速查</button>
           </div>
         </div>
 
@@ -1958,7 +1958,7 @@
           <h3 class="card-title">高台寺 → 圓山公園 → 八坂神社 (#24) → 花見小路 (#25) & 祇園白川 (#23)</h3>
           <p class="card-desc">沿寧寧之道經高台寺、圓山公園穿入<strong>八坂神社本殿</strong>，出西樓門逛<strong>花見小路通</strong>與<strong>祇園白川</strong>町家溪流，並在祇園四條周邊吃午餐。</p>
           <div class="card-actions">
-            <button class="btn-sm" onclick="openSaisenModal()">⛩️ 賽錢吉凶速查</button>
+            <button class="btn-sm" onclick="openSaisenModal()">⛩️ 參拜步驟 & 賽錢速查</button>
           </div>
         </div>
 
@@ -1968,7 +1968,7 @@
           <p class="card-desc">從祇園四條搭京阪「準急／普通」10 分鐘即達！下午斜陽映照朱紅千本鳥居極美。<strong>體力＆日落攻略：</strong>走到「奧社奉拜所（重輕石）」或半山腰「四辻」看京都夕陽即折返，16:35 前回到表參道吃狐狸煎餅與烤麻糬。</p>
           <div class="card-actions">
             <a class="btn-sm accent" href="${navUrl(34.9670429, 135.7746595, 'transit')}" target="_blank" rel="noopener">伏見稻荷導航 ↗</a>
-            <button class="btn-sm" onclick="openSaisenModal()">⛩️ 賽錢吉凶速查</button>
+            <button class="btn-sm" onclick="openSaisenModal()">⛩️ 參拜步驟 & 賽錢速查</button>
           </div>
         </div>
 
@@ -2646,18 +2646,49 @@
     `).join('');
 
     return `
-      <div class="saisen-hero">
-        <div style="font-weight:900;color:#9A3412;font-size:0.93rem;margin-bottom:4px;">⭐ 最強開運首選：115 円（100円＋10円＋5円）或 5 円 / 50 円</div>
+      <div style="font-size:0.88rem;font-weight:900;color:#182F49;margin:2px 0 8px;">⛩️ 日本神社標準參拜 3 大步驟（宇治上/下神社・八坂・伏見稻荷・今宮戎）</div>
+
+      <div class="card" style="padding:11px 13px;margin-bottom:8px;border-left:4px solid #D65A31;">
+        <div style="font-weight:800;font-size:0.86rem;color:#9A3412;margin-bottom:3px;">STEP 1｜過鳥居（とりい）與走參道</div>
         <div style="font-size:0.8rem;color:#334155;line-height:1.5;">
-          • <strong>⛩️ 神社禮儀</strong>（宇治上/下神社、八坂、伏見稻荷、今宮戎）：輕鞠躬 → 輕放賽錢 → 搖鈴 → <strong>二禮、二拍手、一禮</strong><br/>
-          • <strong>🏯 寺廟禮儀</strong>（金閣寺、平等院、清水寺、高台寺）：輕放賽錢 → <strong>雙手合十靜默祈願（⚠️ 寺廟不拍手）</strong> → 一鞠躬
+          1. <strong>進鳥居前：</strong>停步面向本殿<strong>輕鞠躬 1 次</strong>（向神明打招呼）。<br/>
+          2. <strong>走參道兩側：</strong>參道<strong>正中央（正中）是神明的通道</strong>，請靠左或靠右行走。<br/>
+          3. <strong>離開出鳥居後：</strong>轉身面向本殿再<strong>輕鞠躬 1 次</strong>致謝。
         </div>
       </div>
 
-      <div style="font-size:0.86rem;font-weight:900;color:#2B5B3B;margin:8px 0 6px;">🟢 吉利推薦金額（◯ お賽銭の意味）</div>
+      <div class="card" style="padding:11px 13px;margin-bottom:8px;border-left:4px solid #0284C7;">
+        <div style="font-weight:800;font-size:0.86rem;color:#1E4273;margin-bottom:3px;">STEP 2｜手水舍（ちょうずや）淨手漱口（一杓水完成）</div>
+        <div style="font-size:0.8rem;color:#334155;line-height:1.5;">
+          ① <strong>洗左手：</strong>右手拿木杓舀水，先淋洗左手。<br/>
+          ② <strong>洗右手：</strong>換左手拿杓，淋洗右手。<br/>
+          ③ <strong>漱口：</strong>換右手拿杓，倒水在<strong>左手掌心</strong>漱口（⚠️ <strong>嘴勿直接碰木杓</strong>，水勿吞下、輕吐於下方溝槽）。<br/>
+          ④ <strong>立杓洗柄：</strong>再洗一次左手後，將<strong>木杓直立</strong>讓餘水流下洗淨握柄，杓口朝下放回。<span style="color:#64748B;">（若遇竹管流水無木杓，直接洗淨雙手即可）</span>
+        </div>
+      </div>
+
+      <div class="card" style="padding:11px 13px;margin-bottom:8px;border-left:4px solid #3B6E4C;">
+        <div style="font-weight:800;font-size:0.86rem;color:#1E462D;margin-bottom:3px;">STEP 3｜拜殿前：「二禮・二拍手・一禮」</div>
+        <div style="font-size:0.8rem;color:#334155;line-height:1.5;">
+          ① <strong>投賽錢：</strong>先輕鞠躬 → 將硬幣<strong>輕放入箱</strong>（勿用力遠丟；最推 <strong>115円、5円、50円</strong>）。<br/>
+          ② <strong>搖鈴：</strong>若有鈴鐺，握麻繩搖響鈴聲清淨身心、通報神明。<br/>
+          ③ <strong>二禮：</strong>腰彎約 <strong>90 度深深鞠躬 2 次</strong>。<br/>
+          ④ <strong>二拍手 & 祈願：</strong>雙手胸前合十，<strong>右手略往下退半節指頭</strong>（表敬意），拍手 <strong>2 下</strong> → 指尖重新對齊合十，心中默念感謝與願望。<br/>
+          ⑤ <strong>一禮：</strong>放下雙手，再<strong>深深鞠躬 1 次</strong>禮成！
+        </div>
+      </div>
+
+      <div class="saisen-hero" style="padding:10px 13px;margin-bottom:12px;">
+        <div style="font-weight:900;color:#7C3E1D;font-size:0.83rem;margin-bottom:2px;">🏯 注意！寺廟參拜差異（金閣寺・平等院・清水寺・高台寺）</div>
+        <div style="font-size:0.79rem;color:#334155;line-height:1.45;">
+          入山門請<strong>跨過門檻勿踩踏</strong>；投入香油錢後 → <strong>一鞠躬 → 雙手合十靜默祈願（⚠️ 寺廟拜佛絕對不拍手！）→ 再一鞠躬</strong>。
+        </div>
+      </div>
+
+      <div style="font-size:0.88rem;font-weight:900;color:#2B5B3B;margin:10px 0 6px;">🟢 賽錢吉利推薦金額（⭐ 115円 風水最強）</div>
       <div class="saisen-list">${goodRows}</div>
 
-      <div style="font-size:0.86rem;font-weight:900;color:#991B1B;margin:10px 0 6px;">🔴 避諱勿投金額（✕ 諧音不吉）</div>
+      <div style="font-size:0.88rem;font-weight:900;color:#991B1B;margin:10px 0 6px;">🔴 賽錢避諱勿投金額（✕ 諧音不吉）</div>
       <div class="saisen-list" style="margin-bottom:4px;">${badRows}</div>
     `;
   }
