@@ -1,6 +1,12 @@
-const APP_CACHE = 'osaka-kyoto-2027-shell-v6';
-const TILE_CACHE = 'osaka-kyoto-2027-tiles-v2';
-const MAX_TILES = 300;
+const APP_CACHE = 'osaka-kyoto-2027-shell-v7';
+const TILE_CACHE = 'osaka-kyoto-2027-tiles-v4';
+const MAX_TILES = 600;
+
+// 1x1 transparent GIF fallback so an uncached image request offline NEVER triggers a broken image icon
+const TRANSPARENT_GIF_BYTES = Uint8Array.from(
+  atob('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'),
+  c => c.charCodeAt(0)
+);
 
 const APP_SHELL = [
   './',
@@ -35,23 +41,26 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // 1. Runtime cache for OpenStreetMap street tiles viewed while online
-  if (url.hostname.endsWith('openstreetmap.org')) {
+  // 1. Runtime & Pre-cached Esri World Street Map tiles (CORS enabled)
+  if (url.hostname.endsWith('arcgisonline.com')) {
     event.respondWith(
       caches.open(TILE_CACHE).then(async cache => {
-        const cached = await cache.match(req);
+        const cached = await cache.match(req.url) || await cache.match(req);
         if (cached) return cached;
         try {
-          const res = await fetch(req);
+          const res = await fetch(req.url, { mode: 'cors' });
           if (res && res.ok) {
-            cache.put(req, res.clone());
+            cache.put(req.url, res.clone());
             cache.keys().then(keys => {
               if (keys.length > MAX_TILES) cache.delete(keys[0]);
             });
           }
           return res;
         } catch (_) {
-          return new Response('', { status: 504 });
+          return new Response(TRANSPARENT_GIF_BYTES, {
+            status: 200,
+            headers: { 'Content-Type': 'image/gif', 'Cache-Control': 'no-store' }
+          });
         }
       })
     );

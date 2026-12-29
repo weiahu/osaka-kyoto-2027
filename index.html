@@ -962,11 +962,20 @@
     <div id="dayContent"></div>
   </main>
 
-  <!-- ==================== TAB 2: 地圖路線 ==================== -->
+  <!-- ==================== TAB 2: 地圖路線 (真離線街道快取 + 向量底圖 + 離線手繪圖) ==================== -->
   <section id="tab-map" class="view-panel">
     <div class="day-heading-row">
-      <h2 class="day-heading">每日路線地圖 & 即時定位</h2>
+      <h2 class="day-heading">離線路線地圖 & 即時定位</h2>
       <a class="ghost-link-btn" href="https://www.google.com/maps/d/viewer?mid=1HcDDAYQuFKKwGEXb9e6_xMgk_LtGJ8Q" target="_blank" rel="noopener">開我的地圖App ↗</a>
+    </div>
+
+    <!-- Offline Street Tile Pre-cache Status Bar -->
+    <div id="offlineTileBar" class="fx-live-bar" style="margin-bottom:10px;padding:8px 12px;">
+      <div style="min-width:0;flex:1;">
+        <div id="tileCacheTitle" style="font-weight:900;color:#1E462D;font-size:0.84rem;">🗺️ 離線地圖引擎就緒（河川鐵道向量底圖＋離線圖磚快取）</div>
+        <div id="tileCacheSub" style="font-size:0.75rem;color:#475569;">無網路絕不破圖；有網路時自動預載京阪宇治街道圖磚</div>
+      </div>
+      <button id="btnDownloadTiles" type="button" class="btn-sm matcha" style="padding:5px 10px;min-height:32px;font-size:0.76rem;" onclick="precacheCoreMapTiles(true)">📥 下載離線街道</button>
     </div>
 
     <div class="map-day-strip" id="mapDayStrip">
@@ -975,28 +984,31 @@
       <button class="map-day-chip active" data-mday="d3" onclick="selectMapRoute('d3')">D3 宇治路線</button>
       <button class="map-day-chip" data-mday="d4" onclick="selectMapRoute('d4')">D4 清水伏見</button>
       <button class="map-day-chip" data-mday="d5" onclick="selectMapRoute('d5')">D5 機場退稅</button>
-      <button class="map-day-chip" data-mday="mymaps" onclick="selectMapRoute('mymaps')">📌 51處我的地圖</button>
-      <button class="map-day-chip" id="chipSingleSpot" data-mday="single" style="display:none;" onclick="selectMapRoute('single')">📍 單點Google圖</button>
+      <button class="map-day-chip" data-mday="pocket51" onclick="selectMapRoute('pocket51')">📌 51處離線地圖</button>
+      <button class="map-day-chip" data-mday="svg-uji" onclick="selectMapRoute('svg-uji')">🍵 宇治手繪圖</button>
+      <button class="map-day-chip" data-mday="svg-kyoto" onclick="selectMapRoute('svg-kyoto')">⛩️ 清水伏見手繪圖</button>
+      <button class="map-day-chip" id="chipGoogleMyMaps" data-mday="mymaps" onclick="selectMapRoute('mymaps')">🌐 Google原圖</button>
     </div>
 
     <div id="mapSubModeWrap" style="display:none;"></div>
 
     <div class="gps-bar">
       <div style="min-width:0;flex:1;">
-        <div style="font-weight:800;font-size:0.9rem;color:#182F49;">📍 我的當下位置（藍點＆最近點距離）</div>
-        <div id="gpsStatus" style="font-size:0.78rem;color:#64748B;">點擊右側「定位藍點」標示即時位置</div>
+        <div style="font-weight:800;font-size:0.9rem;color:#182F49;">📍 我的當下位置（無網路亦可GPS算距離）</div>
+        <div id="gpsStatus" style="font-size:0.78rem;color:#64748B;">點擊右側「定位藍點」於地圖標示即時位置</div>
       </div>
       <button id="btnLocateMe" class="btn-sm accent" onclick="locateUser(true)">📍 定位藍點</button>
     </div>
 
     <div id="nearestBox" style="display:none;margin-bottom:10px;"></div>
 
+    <!-- Hybrid Interactive Map (Zero Broken Images Offline: Blob Cache + Vector River/Rail Base) -->
     <div id="routeMapContainer" class="interactive-map-shell">
       <div class="map-topbar">
         <span id="routeMapTitle">D3 我的宇治深度一日遊</span>
         <button id="btnScopeToggle" class="btn-sm" style="padding:3px 10px;min-height:28px;font-size:0.75rem;background:#264261;color:#FFF;border-color:#3B5B82;" onclick="toggleRouteScope()">🌏 顯示含大阪全線</button>
       </div>
-      <div id="routeViewport" class="route-viewport" aria-label="互動式每日行程路線地圖">
+      <div id="routeViewport" class="route-viewport" aria-label="互動式離線行程路線地圖">
         <div id="offlineGridLayer" class="offline-grid-layer"></div>
         <div id="tileLayer" class="tile-layer"></div>
         <svg id="vectorLayer" class="vector-layer" width="100%" height="100%"></svg>
@@ -1008,15 +1020,19 @@
           <button class="map-ctrl-btn" title="重置路線視野" style="font-size:12px;" onclick="fitCurrentRoute()">全覽</button>
         </div>
         <div id="mapScalePill" class="map-scale-pill">比例尺 --</div>
-        <div id="mapAttrib" class="map-attrib">© OpenStreetMap｜離線向量保底</div>
+        <div id="mapAttrib" class="map-attrib">街道快取 © Esri｜離線河川鐵道底圖</div>
       </div>
       <div id="stopInspector" class="stop-inspector"></div>
     </div>
 
+    <!-- Pure Inline SVG Offline Schematic Diagram (100% immune to offline / file://) -->
+    <div id="offlineSchematicWrap" class="interactive-map-shell" style="display:none;"></div>
+
+    <!-- Online-Only Google Embed Container (auto-switches to offline map when disconnected!) -->
     <div id="googleEmbedWrap" class="map-frame-wrap" style="display:none;">
-      <div style="padding:8px 12px;background:#182F49;color:#FAF7F2;font-size:0.8rem;font-weight:700;display:flex;justify-content:space-between;align-items:center;">
-        <span id="googleEmbedCaption">Google 我的地圖：大阪吃吃喝喝（51 處總覽）</span>
-        <span style="font-size:0.74rem;color:#CBD5E1;">需網路載入</span>
+      <div style="padding:8px 12px;background:#182F49;color:#FAF7F2;font-size:0.8rem;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span id="googleEmbedCaption">Google 我的地圖：大阪吃吃喝喝（線上模式）</span>
+        <button type="button" class="btn-sm" style="padding:2px 8px;min-height:26px;font-size:0.73rem;" onclick="selectMapRoute('pocket51')">切回離線 51處地圖</button>
       </div>
       <iframe
         id="googleMapIframe"
@@ -1732,9 +1748,24 @@
   }
 
   function previewSpotOnMap(lat, lng, name) {
+    state.mapRouteKey = 'pocket51';
+    const foundIdx = PINS.findIndex(p => Math.abs(p.lat - lat) < 0.0005 && Math.abs(p.lng - lng) < 0.0005);
+    state.selectedStopIdx = foundIdx >= 0 ? foundIdx : 0;
+    state.singleSpot = { lat, lng, name };
+    switchTab('map');
+    mapView.lat = lat;
+    mapView.lng = lng;
+    mapView.zoom = 15;
+    renderMapTab();
+  }
+
+  function openOnlineGoogleSpot(lat, lng, name) {
+    if (!navigator.onLine) {
+      previewSpotOnMap(lat, lng, name);
+      return;
+    }
     state.singleSpot = { lat, lng, name };
     state.mapRouteKey = 'single';
-    document.getElementById('chipSingleSpot').style.display = 'inline-block';
     switchTab('map');
   }
 
@@ -2148,17 +2179,242 @@
     box.innerHTML = html;
   }
 
-  // ===================== HYBRID INTERACTIVE ROUTE MAP ENGINE =====================
+  // ===================== TRUE OFFLINE + ZERO-BROKEN-IMAGE MAP ENGINE =====================
+  const TILE_CACHE_NAME = 'osaka-kyoto-2027-tiles-v4';
+  const memTileBlobUrls = new Map(); // Verified image Blob URLs in RAM (0ms pan/zoom, 0% broken images)
+  const pendingTileLoads = new Map();
+  let tilePrecaching = false;
+
   const mapView = {
     lat: 34.8903,
     lng: 135.8062,
     zoom: 15,
+    pocketMapCat: 'all',
     dragging: false,
     startX: 0,
     startY: 0,
     startCenterPx: null,
     initialized: false
   };
+
+  // Real Geographic Vector Rivers & Railways (100% offline, pans & zooms in exact Mercator coords!)
+  const OFFLINE_GEO_RIVERS = [
+    { name: '宇治川', width: 10, pts: [[34.8815,135.8172],[34.8865,135.8116],[34.8898,135.8093],[34.8936,135.8067],[34.8980,135.8018],[34.9060,135.7905],[34.9255,135.7595]] },
+    { name: '鴨川', width: 7, pts: [[35.0380,135.7712],[35.0150,135.7716],[35.0038,135.7714],[34.9960,135.7681],[34.9892,135.7654],[34.9770,135.7628],[34.9520,135.7555]] },
+    { name: '桂川(大堰川)', width: 9, pts: [[35.0152,135.6705],[35.0128,135.6778],[35.0085,135.6855],[34.9850,135.7025],[34.9400,135.7250]] },
+    { name: '淀川', width: 14, pts: [[34.8900,135.6800],[34.7800,135.5800],[34.7250,135.5250],[34.7060,135.4850],[34.6820,135.4300]] },
+    { name: '道頓堀川', width: 5, pts: [[34.6691,135.4900],[34.6690,135.5013],[34.6692,135.5125]] }
+  ];
+
+  const OFFLINE_GEO_RAILS = [
+    { name: '京阪本線', color: '#2B5B3B', pts: [[34.6913,135.5065],[34.6966,135.5340],[34.8164,135.6495],[34.9261,135.7601],[34.9385,135.7655],[34.9676,135.7706],[34.9815,135.7702],[34.9893,135.7675],[34.9961,135.7685],[35.0038,135.7721],[35.0091,135.7723]] },
+    { name: '京阪宇治線', color: '#3B6E4C', pts: [[34.9261,135.7601],[34.9322,135.7932],[34.9120,135.8025],[34.9001,135.8068],[34.8939,135.8066]] },
+    { name: 'JR京都・奈良線', color: '#1D4ED8', pts: [[34.7025,135.4959],[34.7335,135.5001],[34.8518,135.6176],[34.9858,135.7588],[34.9815,135.7702],[34.9671,135.7726],[34.9270,135.7785],[34.8904,135.8009]] },
+    { name: '地下鉄堺筋線', color: '#92400E', pts: [[34.6913,135.5065],[34.6749,135.5062],[34.6669,135.5064],[34.6558,135.5056],[34.6492,135.5045]] },
+    { name: '地下鉄御堂筋線', color: '#DC2626', pts: [[34.7335,135.5001],[34.7025,135.4959],[34.6751,135.5004],[34.6662,135.5002],[34.6492,135.5045]] }
+  ];
+
+  const OFFLINE_GEO_STATIONS = [
+    { name: '長堀橋駅', lat: 34.6749, lng: 135.5062, minZ: 13 },
+    { name: '心斎橋駅', lat: 34.6751, lng: 135.5004, minZ: 13 },
+    { name: '北浜駅', lat: 34.6913, lng: 135.5065, minZ: 12 },
+    { name: '新大阪駅', lat: 34.7335, lng: 135.5001, minZ: 11 },
+    { name: '恵美須町駅', lat: 34.6558, lng: 135.5056, minZ: 13 },
+    { name: '中書島駅(換宇治線)', lat: 34.9261, lng: 135.7601, minZ: 12 },
+    { name: '丹波橋駅(換特急)', lat: 34.9385, lng: 135.7655, minZ: 12 },
+    { name: '伏見稲荷駅', lat: 34.9676, lng: 135.7706, minZ: 12 },
+    { name: '七条駅(換準急)', lat: 34.9893, lng: 135.7675, minZ: 13 },
+    { name: '清水五条駅', lat: 34.9961, lng: 135.7685, minZ: 13 },
+    { name: '祇園四条駅', lat: 35.0038, lng: 135.7721, minZ: 13 },
+    { name: 'JR京都駅', lat: 34.9858, lng: 135.7588, minZ: 11 },
+    { name: '京阪宇治駅', lat: 34.8939, lng: 135.8066, minZ: 13 },
+    { name: 'JR宇治駅', lat: 34.8904, lng: 135.8009, minZ: 13 },
+    { name: '宇治橋', lat: 34.8927, lng: 135.8058, minZ: 14 },
+    { name: '朝霧橋', lat: 34.8898, lng: 135.8099, minZ: 14 },
+    { name: '中之島公園', lat: 34.8888, lng: 135.8093, minZ: 15 },
+    { name: '関西国際空港(KIX)', lat: 34.4342, lng: 135.2451, minZ: 9 },
+    { name: '姫路城', lat: 34.8394, lng: 134.6939, minZ: 9 }
+  ];
+
+  function esriTileUrl(z, ty, tx) {
+    return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${ty}/${tx}`;
+  }
+
+  function latLngToTileXY(lat, lng, z) {
+    const n = Math.pow(2, z);
+    const x = Math.floor(((lng + 180) / 360) * n);
+    const rad = lat * Math.PI / 180;
+    const y = Math.floor(((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * n);
+    return { x, y };
+  }
+
+  function getCoreTripTileList() {
+    const boxes = [
+      [10, 34.40, 35.06, 135.20, 135.85],
+      [11, 34.40, 35.06, 135.20, 135.85],
+      [12, 34.63, 35.05, 135.48, 135.83],
+      [14, 34.885, 34.898, 135.798, 135.815],
+      [15, 34.885, 34.898, 135.798, 135.815],
+      [16, 34.887, 34.896, 135.799, 135.813],
+      [14, 34.991, 35.008, 135.766, 135.788],
+      [15, 34.991, 35.008, 135.766, 135.788],
+      [16, 34.993, 35.007, 135.772, 135.787],
+      [15, 34.964, 34.971, 135.770, 135.781],
+      [16, 34.965, 34.970, 135.771, 135.779],
+      [14, 34.650, 34.676, 135.495, 135.514],
+      [15, 34.651, 34.675, 135.497, 135.512],
+      [14, 35.010, 35.042, 135.674, 135.733]
+    ];
+    const seen = new Set();
+    const list = [];
+    boxes.forEach(([z, minLat, maxLat, minLng, maxLng]) => {
+      const p1 = latLngToTileXY(minLat, minLng, z);
+      const p2 = latLngToTileXY(maxLat, maxLng, z);
+      for (let x = p1.x; x <= p2.x; x++) {
+        for (let y = p2.y; y <= p1.y; y++) {
+          const u = esriTileUrl(z, y, x);
+          if (!seen.has(u)) {
+            seen.add(u);
+            list.push(u);
+          }
+        }
+      }
+    });
+    return list;
+  }
+
+  // Never creates an <img> until image bytes are 100% verified in Blob RAM -> 0% broken images!
+  async function resolveTileBlobUrl(url) {
+    if (memTileBlobUrls.has(url)) return memTileBlobUrls.get(url);
+    if (pendingTileLoads.has(url)) return pendingTileLoads.get(url);
+
+    const task = (async () => {
+      try {
+        if ('caches' in window) {
+          const cache = await caches.open(TILE_CACHE_NAME);
+          const cached = await cache.match(url);
+          if (cached) {
+            const blob = await cached.blob();
+            if (blob && blob.size > 400) {
+              const bUrl = URL.createObjectURL(blob);
+              memTileBlobUrls.set(url, bUrl);
+              return bUrl;
+            }
+          }
+        }
+        if (!navigator.onLine) return null;
+
+        const res = await fetch(url, { mode: 'cors' });
+        if (!res.ok) return null;
+        const clone = res.clone();
+        const blob = await res.blob();
+        if (!blob || blob.size <= 400) return null;
+
+        if ('caches' in window) {
+          caches.open(TILE_CACHE_NAME).then(c => c.put(url, clone)).catch(() => {});
+        }
+        const bUrl = URL.createObjectURL(blob);
+        memTileBlobUrls.set(url, bUrl);
+        return bUrl;
+      } catch (_) {
+        return null;
+      } finally {
+        pendingTileLoads.delete(url);
+      }
+    })();
+
+    pendingTileLoads.set(url, task);
+    return task;
+  }
+
+  async function updateTileCacheStatusUI() {
+    const titleEl = document.getElementById('tileCacheTitle');
+    const subEl = document.getElementById('tileCacheSub');
+    const btn = document.getElementById('btnDownloadTiles');
+    if (!titleEl || !subEl) return;
+
+    if (!('caches' in window)) {
+      titleEl.textContent = '🗺️ 離線向量地圖模式（河川・鐵道・車站內建底圖）';
+      subEl.textContent = '本機檔案模式使用內建向量地圖與手繪動線圖，無網路亦絕不破圖';
+      if (btn) btn.style.display = 'none';
+      return;
+    }
+
+    const coreList = getCoreTripTileList();
+    let cachedCount = 0;
+    try {
+      const cache = await caches.open(TILE_CACHE_NAME);
+      const checks = await Promise.all(coreList.map(u => cache.match(u)));
+      cachedCount = checks.filter(Boolean).length;
+    } catch (_) {}
+
+    if (cachedCount >= coreList.length - 3) {
+      titleEl.textContent = `✅ 離線街道地圖已就緒（已快取 ${cachedCount} 張京阪宇治街道圖）`;
+      subEl.textContent = navigator.onLine
+        ? '關閉網路或開飛航模式，皆可直接瀏覽宇治・清水・伏見・心齋橋街道圖！'
+        : '🟠 目前無網路：正在使用本機離線街道圖磚 ＋ 河川鐵道底圖（零破圖）';
+      if (btn) {
+        btn.textContent = '✅ 已下載完成';
+        btn.disabled = true;
+        btn.style.opacity = '0.75';
+      }
+    } else if (!navigator.onLine) {
+      titleEl.textContent = `🟠 離線地圖運作中（已快取 ${cachedCount}/${coreList.length} 張街道＋內建向量圖）`;
+      subEl.textContent = '無網路絕不破圖！未快取縮放層級自動顯示河川鐵道向量底圖與手繪路線圖';
+      if (btn) btn.style.display = 'none';
+    } else {
+      titleEl.textContent = `🗺️ 離線街道地圖包（目前已快取 ${cachedCount} / ${coreList.length} 張）`;
+      subEl.textContent = '建議出發前在有 Wi-Fi 時點擊右側按鈕一次下載完畢，日本斷網也能看真實街道';
+      if (btn) {
+        btn.style.display = 'inline-flex';
+        btn.disabled = false;
+        btn.style.opacity = '1';
+        btn.textContent = '📥 下載離線街道';
+      }
+    }
+  }
+
+  async function precacheCoreMapTiles(manualClick) {
+    if (tilePrecaching || !navigator.onLine || !('caches' in window)) {
+      updateTileCacheStatusUI();
+      return;
+    }
+    tilePrecaching = true;
+    const titleEl = document.getElementById('tileCacheTitle');
+    const subEl = document.getElementById('tileCacheSub');
+    const btn = document.getElementById('btnDownloadTiles');
+    const coreList = getCoreTripTileList();
+
+    try {
+      const cache = await caches.open(TILE_CACHE_NAME);
+      const missing = [];
+      for (const u of coreList) {
+        const hit = await cache.match(u);
+        if (!hit) missing.push(u);
+      }
+
+      if (missing.length > 0) {
+        if (btn) { btn.disabled = true; btn.textContent = '⏳ 下載中...'; }
+        let done = coreList.length - missing.length;
+        const batchSize = 8;
+        for (let i = 0; i < missing.length; i += batchSize) {
+          if (!navigator.onLine) break;
+          const batch = missing.slice(i, i + batchSize);
+          await Promise.all(batch.map(async u => {
+            await resolveTileBlobUrl(u);
+            done++;
+          }));
+          if (titleEl) titleEl.textContent = `📥 正在預載京阪宇治離線街道地圖 (${done} / ${coreList.length})...`;
+          if (subEl) subEl.textContent = '包含心齋橋、宇治、清水寺、八坂祇園、伏見稻荷、金閣嵐山雙語街道';
+        }
+      }
+    } catch (_) {
+    } finally {
+      tilePrecaching = false;
+      updateTileCacheStatusUI();
+      if (state.currentTab === 'map') renderInteractiveRouteCanvas();
+    }
+  }
 
   function projectMercator(lat, lng, zoom) {
     const world = 256 * Math.pow(2, zoom);
@@ -2176,11 +2432,34 @@
     return { lat: Math.max(-85, Math.min(85, lat)), lng: Math.max(-180, Math.min(180, lng)) };
   }
 
+  function getActivePocketPins() {
+    if (mapView.pocketMapCat === 'all') return PINS;
+    if (mapView.pocketMapCat === 'fav') {
+      const favs = PINS.filter(p => !!state.favPins[p.id]);
+      return favs.length ? favs : PINS;
+    }
+    return PINS.filter(p => p.cat === mapView.pocketMapCat);
+  }
+
   function selectMapRoute(key) {
-    state.mapRouteKey = key;
+    if ((key === 'mymaps' || key === 'single') && !navigator.onLine) {
+      // Protect offline user from broken Google iframe!
+      state.mapRouteKey = 'pocket51';
+    } else {
+      state.mapRouteKey = key;
+    }
     state.selectedStopIdx = 0;
     state.focusLocalOnly = true;
-    if (key.startsWith('d')) fitCurrentRoute();
+    if (state.mapRouteKey.startsWith('d') || state.mapRouteKey === 'pocket51') {
+      fitCurrentRoute();
+    }
+    renderMapTab();
+  }
+
+  function setPocketMapCat(catId) {
+    mapView.pocketMapCat = catId;
+    state.selectedStopIdx = 0;
+    fitCurrentRoute();
     renderMapTab();
   }
 
@@ -2191,17 +2470,25 @@
   }
 
   function fitCurrentRoute() {
-    if (!state.mapRouteKey.startsWith('d')) return;
-    const route = getRouteDefinition(state.mapRouteKey);
     const vp = document.getElementById('routeViewport');
     const W = (vp && vp.clientWidth) ? vp.clientWidth : 360;
     const H = (vp && vp.clientHeight) ? vp.clientHeight : 350;
 
-    let pts = route.stops;
-    if (route.hasLocalScope && state.focusLocalOnly && route.localIndices) {
-      pts = route.localIndices.map(i => route.stops[i]).filter(Boolean);
+    let pts = [];
+    if (state.mapRouteKey === 'pocket51') {
+      pts = getActivePocketPins();
+      // When viewing 'all' 51 pins, focus on Osaka+Kyoto core excluding Himeji far west so zoom isn't tiny
+      if (mapView.pocketMapCat === 'all') {
+        pts = PINS.filter(p => p.lng > 135.35);
+      }
+    } else if (state.mapRouteKey.startsWith('d')) {
+      const route = getRouteDefinition(state.mapRouteKey);
+      pts = route.stops;
+      if (route.hasLocalScope && state.focusLocalOnly && route.localIndices) {
+        pts = route.localIndices.map(i => route.stops[i]).filter(Boolean);
+      }
     }
-    if (!pts.length) pts = route.stops;
+    if (!pts.length) return;
 
     let minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
     pts.forEach(p => {
@@ -2214,17 +2501,21 @@
     mapView.lat = (minLat + maxLat) / 2;
     mapView.lng = (minLng + maxLng) / 2;
 
-    let bestZ = 15;
-    for (let z = 16; z >= 8; z--) {
-      const p1 = projectMercator(maxLat, minLng, z);
-      const p2 = projectMercator(minLat, maxLng, z);
-      if (Math.abs(p2.x - p1.x) <= W - 84 && Math.abs(p2.y - p1.y) <= H - 90) {
+    if (pts.length === 1) {
+      mapView.zoom = 15;
+    } else {
+      let bestZ = 15;
+      for (let z = 16; z >= 8; z--) {
+        const p1 = projectMercator(maxLat, minLng, z);
+        const p2 = projectMercator(minLat, maxLng, z);
+        if (Math.abs(p2.x - p1.x) <= W - 84 && Math.abs(p2.y - p1.y) <= H - 90) {
+          bestZ = z;
+          break;
+        }
         bestZ = z;
-        break;
       }
-      bestZ = z;
+      mapView.zoom = bestZ;
     }
-    mapView.zoom = bestZ;
     renderInteractiveRouteCanvas();
   }
 
@@ -2235,6 +2526,14 @@
 
   function selectRouteStop(idx) {
     state.selectedStopIdx = idx;
+    if (state.mapRouteKey === 'pocket51') {
+      const pins = getActivePocketPins();
+      const p = pins[idx];
+      if (p) { mapView.lat = p.lat; mapView.lng = p.lng; }
+      renderInteractiveRouteCanvas();
+      renderPocketPinInspector(pins);
+      return;
+    }
     const route = getRouteDefinition(state.mapRouteKey);
     const stop = route.stops[idx];
     if (stop) {
@@ -2245,18 +2544,135 @@
     renderStopInspector(route);
   }
 
+  function buildOfflineSchematicHtml(type) {
+    if (type === 'svg-uji') {
+      return `
+        <div class="map-topbar" style="background:#3B6E4C;">
+          <span>🍵 Day 3 宇治全攻略離線手繪動線圖（100% 無網路向量圖）</span>
+          <button class="btn-sm" style="padding:2px 9px;min-height:26px;font-size:0.74rem;" onclick="selectMapRoute('d3')">切回街道互動圖</button>
+        </div>
+        <div style="background:#FAF8F2;padding:10px;overflow-x:auto;">
+          <svg viewBox="0 0 680 415" width="100%" style="min-width:480px;height:auto;display:block;">
+            <rect x="0" y="0" width="680" height="415" fill="#F9F6EE" rx="10"/>
+            <!-- Uji River -->
+            <path d="M 380 0 C 420 120, 455 240, 515 415 L 578 415 C 518 240, 480 120, 442 0 Z" fill="#BAE6FD"/>
+            <text x="458" y="155" fill="#0369A1" font-size="14" font-weight="800" transform="rotate(67 458 155)">宇 治 川</text>
+            <ellipse cx="496" cy="312" rx="16" ry="52" fill="#D1FAE5" stroke="#3B6E4C" stroke-width="1.5" transform="rotate(-18 496 312)"/>
+            <text x="472" y="382" fill="#1E462D" font-size="12" font-weight="800">中之島(宇治公園)</text>
+            <!-- Bridges -->
+            <line x1="376" y1="68" x2="468" y2="68" stroke="#9A6B4C" stroke-width="8" stroke-linecap="round"/>
+            <text x="396" y="56" fill="#7C3E1D" font-size="13" font-weight="900">宇治橋</text>
+            <line x1="472" y1="262" x2="538" y2="245" stroke="#D65A31" stroke-width="7" stroke-linecap="round"/>
+            <text x="500" y="236" fill="#B5411D" font-size="13" font-weight="900">朝霧橋</text>
+            <!-- Walking Route Lines -->
+            <path d="M 62 212 L 106 302 L 296 105 L 402 292" fill="none" stroke="#E11D48" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10,7" opacity="0.82"/>
+            <path d="M 418 302 L 538 245 L 584 168 L 614 96" fill="none" stroke="#3B6E4C" stroke-width="4.5" stroke-dasharray="7,5"/>
+            <!-- West Bank Stops -->
+            <circle cx="58" cy="205" r="12" fill="#182F49"/><text x="54" y="209" fill="#FFF" font-size="11" font-weight="900">1</text>
+            <text x="16" y="183" fill="#182F49" font-size="13" font-weight="900">JR宇治駅 (保證08:00到)</text>
+            <text x="16" y="242" fill="#2B5B3B" font-size="12.5" font-weight="800">★伊藤久右衛門JR站前店(回程)</text>
+            <circle cx="106" cy="304" r="11" fill="#3B6E4C"/><text x="102" y="308" fill="#FFF" font-size="11" font-weight="900">3</text>
+            <text x="38" y="332" fill="#1E3A2F" font-size="13" font-weight="900">中村藤吉本店 (10:00抽牌)</text>
+            <circle cx="170" cy="218" r="8" fill="#64748B"/>
+            <text x="142" y="202" fill="#334155" font-size="12" font-weight="800">辻利宇治本店</text>
+            <circle cx="314" cy="95" r="9" fill="#7C3AED"/>
+            <text x="242" y="79" fill="#581C87" font-size="12.5" font-weight="800">紫式部像・表參道入口</text>
+            <circle cx="352" cy="148" r="10" fill="#D65A31"/>
+            <text x="228" y="152" fill="#B5411D" font-size="12.5" font-weight="900">🍜中餐A：田中九(抹茶拉麵)</text>
+            <circle cx="332" cy="238" r="10" fill="#D65A31"/>
+            <text x="195" y="242" fill="#B5411D" font-size="12.5" font-weight="900">🍜中餐B：とり菊(五六日~14:00)</text>
+            <circle cx="412" cy="308" r="14" fill="#C8431F"/><text x="408" y="313" fill="#FFF" font-size="12" font-weight="900">2</text>
+            <text x="338" y="342" fill="#991B1B" font-size="14" font-weight="900">🏯 平等院・鳳凰堂</text>
+            <text x="320" y="360" fill="#7F1D1D" font-size="12" font-weight="800">(08:45開門 / 09:10搶鳳凰堂內部券)</text>
+            <!-- East Bank Stops -->
+            <circle cx="486" cy="48" r="10" fill="#182F49"/>
+            <text x="502" y="52" fill="#182F49" font-size="12.5" font-weight="900">京阪宇治駅 (省錢線07:50到)</text>
+            <circle cx="546" cy="212" r="8" fill="#475569"/>
+            <text x="558" y="216" fill="#334155" font-size="12" font-weight="800">宇治十帖之像</text>
+            <circle cx="585" cy="168" r="11" fill="#D65A31"/><text x="581" y="172" fill="#FFF" font-size="11" font-weight="900">5</text>
+            <text x="542" y="150" fill="#9A3412" font-size="12.5" font-weight="900">⛩️宇治神社(回頭兔籤)</text>
+            <circle cx="614" cy="94" r="12" fill="#C8431F"/><text x="610" y="98" fill="#FFF" font-size="11" font-weight="900">6</text>
+            <text x="518" y="76" fill="#991B1B" font-size="13" font-weight="900">⛩️宇治上神社(兔子籤・桐原水)</text>
+          </svg>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="map-topbar" style="background:#D65A31;">
+        <span>⛩️ Day 4 早清水八坂 ➔ 午伏見稻荷 離線手繪圖（100% 無網路可用）</span>
+        <button class="btn-sm" style="padding:2px 9px;min-height:26px;font-size:0.74rem;" onclick="selectMapRoute('d4')">切回街道互動圖</button>
+      </div>
+      <div style="background:#FAF8F2;padding:10px;overflow-x:auto;">
+        <svg viewBox="0 0 680 415" width="100%" style="min-width:480px;height:auto;display:block;">
+          <rect x="0" y="0" width="680" height="415" fill="#FAF7F2" rx="10"/>
+          <!-- Kamo River & Keihan Main Line -->
+          <line x1="126" y1="0" x2="126" y2="415" stroke="#BAE6FD" stroke-width="24"/>
+          <line x1="142" y1="0" x2="142" y2="415" stroke="#2B5B3B" stroke-width="4" stroke-dasharray="8,5"/>
+          <text x="112" y="210" fill="#0369A1" font-size="13" font-weight="900" transform="rotate(-90 112 210)">鴨川 ＆ 京阪本線</text>
+
+          <!-- Morning Downhill Walk Path (Kiyomizu -> Yasaka -> Gion) -->
+          <path d="M 155 235 L 470 235 L 465 162 L 420 105 L 355 48 L 165 72" fill="none" stroke="#D65A31" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="9,6"/>
+          <!-- Afternoon Southbound Train Path (Gion-Shijo -> Fushimi Inari -> Osaka) -->
+          <path d="M 142 82 L 142 342 L 142 405" fill="none" stroke="#182F49" stroke-width="5"/>
+
+          <!-- Nodes -->
+          <circle cx="142" cy="235" r="10" fill="#182F49"/>
+          <text x="160" y="226" fill="#182F49" font-size="12.5" font-weight="900">① 08:15 清水五条駅 (七条換準急1站)</text>
+          <text x="160" y="253" fill="#B5411D" font-size="12" font-weight="800">🚕 4號口計程車5分(¥900) 或步行20分上五條坂</text>
+
+          <rect x="448" y="212" width="212" height="48" rx="10" fill="#C8431F"/>
+          <text x="460" y="233" fill="#FFFFFF" font-size="13.5" font-weight="900">② 08:30 清水寺 (早場空景)</text>
+          <text x="460" y="251" fill="#FDECE4" font-size="12">清水舞台・音羽之瀧 (門票 ¥500)</text>
+
+          <circle cx="465" cy="160" r="10" fill="#3B6E4C"/>
+          <text x="482" y="157" fill="#1E462D" font-size="12.5" font-weight="900">③ 10:00 GOKAGO抹茶 + 三年坂・二寧坂</text>
+          <text x="482" y="174" fill="#475569" font-size="12">10點開店剛好順坡往下走最省力！</text>
+
+          <circle cx="420" cy="105" r="10" fill="#182F49"/>
+          <text x="438" y="109" fill="#182F49" font-size="12.5" font-weight="900">④ 11:45 高台寺・寧寧之道</text>
+
+          <rect x="282" y="22" width="195" height="42" rx="10" fill="#D65A31"/>
+          <text x="296" y="48" fill="#FFFFFF" font-size="13.5" font-weight="900">⑤ 12:30 圓山公園 → 八坂神社</text>
+
+          <rect x="156" y="56" width="210" height="50" rx="10" fill="#182F49"/>
+          <text x="168" y="77" fill="#FFFFFF" font-size="12.5" font-weight="900">⑥ 13:05 花見小路・祇園白川(午餐)</text>
+          <text x="168" y="95" fill="#FDBA74" font-size="11.5" font-weight="800">祇園四条搭「準急/普通」10分南下(禁搭特急!)</text>
+
+          <rect x="160" y="315" width="265" height="52" rx="10" fill="#C8431F"/>
+          <text x="172" y="337" fill="#FFFFFF" font-size="13.5" font-weight="900">⑦ 14:20–16:35 伏見稻荷大社・千本鳥居</text>
+          <text x="172" y="355" fill="#FDECE4" font-size="12">17:00日落前走奧社/四辻 → 丹波橋換特急回大阪</text>
+
+          <rect x="160" y="376" width="320" height="30" rx="8" fill="#FFF8EB" stroke="#D65A31" stroke-width="1.5"/>
+          <text x="172" y="396" fill="#9A3412" font-size="12" font-weight="900">🏮 18:15 回大阪堺筋線「惠美須町站」逛 1/09 今宮戎十日戎夜市！</text>
+        </svg>
+      </div>
+    `;
+  }
+
   function renderMapTab() {
+    // Auto-fallback if offline while on online-only Google embed modes
+    if (!navigator.onLine && (state.mapRouteKey === 'mymaps' || state.mapRouteKey === 'single')) {
+      state.mapRouteKey = 'pocket51';
+    }
+
     document.querySelectorAll('.map-day-chip').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.mday === state.mapRouteKey);
     });
+    const gChip = document.getElementById('chipGoogleMyMaps');
+    if (gChip) gChip.style.opacity = navigator.onLine ? '1' : '0.5';
 
     const routeBox = document.getElementById('routeMapContainer');
+    const schemWrap = document.getElementById('offlineSchematicWrap');
     const googleWrap = document.getElementById('googleEmbedWrap');
     const segBox = document.getElementById('routeSegmentsContainer');
     const subWrap = document.getElementById('mapSubModeWrap');
     const iframe = document.getElementById('googleMapIframe');
     const gCap = document.getElementById('googleEmbedCaption');
 
+    updateTileCacheStatusUI();
+
+    // Sub-mode bars for D3, D4, or Pocket51 category filter
     if (state.mapRouteKey === 'd3') {
       subWrap.style.display = 'block';
       subWrap.innerHTML = `
@@ -2275,41 +2691,79 @@
           <button class="mode-btn ${state.d4Mode === 'michiu-light' ? 'active michiu' : ''}" onclick="setD4Mode('michiu-light')">🌿 米球清水輕旅</button>
         </div>
       `;
+    } else if (state.mapRouteKey === 'pocket51') {
+      subWrap.style.display = 'block';
+      subWrap.innerHTML = `
+        <div class="cat-strip" style="margin-bottom:8px;">
+          ${POCKET_CATEGORIES.map(c => `
+            <button class="cat-chip ${mapView.pocketMapCat === c.id ? 'active' : ''}" onclick="setPocketMapCat('${c.id}')">${c.label}</button>
+          `).join('')}
+        </div>
+      `;
     } else {
       subWrap.style.display = 'none';
     }
 
-    if (state.mapRouteKey === 'mymaps') {
+    // 1. Pure Inline SVG Offline Schematic Maps
+    if (state.mapRouteKey === 'svg-uji' || state.mapRouteKey === 'svg-kyoto') {
+      routeBox.style.display = 'none';
+      googleWrap.style.display = 'none';
+      schemWrap.style.display = 'block';
+      schemWrap.innerHTML = buildOfflineSchematicHtml(state.mapRouteKey);
+      const rKey = state.mapRouteKey === 'svg-uji' ? 'd3' : 'd4';
+      renderRouteSegments(getRouteDefinition(rKey));
+      return;
+    }
+    schemWrap.style.display = 'none';
+
+    // 2. Online-only Google My Maps / Single Embed (strictly guarded by navigator.onLine!)
+    if (state.mapRouteKey === 'mymaps' && navigator.onLine) {
       routeBox.style.display = 'none';
       segBox.innerHTML = '';
       googleWrap.style.display = 'block';
-      gCap.textContent = '📌 Google 我的地圖：大阪吃吃喝喝（51 處總覽）';
+      gCap.textContent = '🌐 Google 我的地圖：大阪吃吃喝喝（線上模式）';
       if (!iframe.src.includes('1HcDDAYQuFKKwGEXb9e6_xMgk_LtGJ8Q')) {
         iframe.src = 'https://www.google.com/maps/d/embed?mid=1HcDDAYQuFKKwGEXb9e6_xMgk_LtGJ8Q';
       }
       return;
     }
 
-    if (state.mapRouteKey === 'single' && state.singleSpot) {
+    if (state.mapRouteKey === 'single' && state.singleSpot && navigator.onLine) {
       routeBox.style.display = 'none';
       googleWrap.style.display = 'block';
       const sp = state.singleSpot;
-      gCap.textContent = `📍 Google 地圖單點檢視：${sp.name}`;
+      gCap.textContent = `🌐 Google 線上地圖檢視：${sp.name}`;
       iframe.src = `https://maps.google.com/maps?q=${sp.lat},${sp.lng}&z=16&hl=zh-TW&output=embed`;
       segBox.innerHTML = `
         <div class="card">
           <h3 class="card-title">${sp.name}</h3>
           <div class="card-actions">
             <a class="btn-sm accent" href="${navUrl(sp.lat, sp.lng, 'transit')}" target="_blank" rel="noopener">開啟 Google Maps 導航 ↗</a>
-            <button class="btn-sm" onclick="selectMapRoute('d' + state.currentDay)">返回當日路線圖</button>
+            <button class="btn-sm" onclick="selectMapRoute('pocket51')">切回離線 51處互動圖</button>
           </div>
         </div>
       `;
       return;
     }
 
+    // Clear iframe when not active so offline never keeps a broken frame
+    if (iframe && !iframe.src.endsWith('about:blank')) {
+      iframe.src = 'about:blank';
+    }
     googleWrap.style.display = 'none';
     routeBox.style.display = 'block';
+
+    if (state.mapRouteKey === 'pocket51') {
+      const pins = getActivePocketPins();
+      document.getElementById('routeMapTitle').textContent = `📌 口袋名單離線互動地圖（顯示 ${pins.length} 處・點擊編號看詳情）`;
+      document.getElementById('btnScopeToggle').style.display = 'none';
+      initMapPointerEvents();
+      renderInteractiveRouteCanvas();
+      renderPocketPinInspector(pins);
+      segBox.innerHTML = '';
+      return;
+    }
+
     const route = getRouteDefinition(state.mapRouteKey);
     document.getElementById('routeMapTitle').textContent = route.title;
 
@@ -2327,8 +2781,61 @@
     renderRouteSegments(route);
   }
 
+  function buildOfflineGeoBaseHtml(W, H, z, leftX, topY) {
+    // Project real rivers & railway lines onto the offline SVG base!
+    const riverPaths = OFFLINE_GEO_RIVERS.map(rv => {
+      const pts = rv.pts.map(([lat, lng]) => {
+        const p = projectMercator(lat, lng, z);
+        return `${(p.x - leftX).toFixed(1)},${(p.y - topY).toFixed(1)}`;
+      }).join(' ');
+      const strokeW = Math.max(3, Math.min(28, rv.width * Math.pow(1.32, z - 12)));
+      return `<polyline points="${pts}" fill="none" stroke="#BAE6FD" stroke-width="${strokeW.toFixed(1)}" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>`;
+    }).join('');
+
+    const railPaths = OFFLINE_GEO_RAILS.map(rl => {
+      const pts = rl.pts.map(([lat, lng]) => {
+        const p = projectMercator(lat, lng, z);
+        return `${(p.x - leftX).toFixed(1)},${(p.y - topY).toFixed(1)}`;
+      }).join(' ');
+      return `
+        <polyline points="${pts}" fill="none" stroke="#FFFFFF" stroke-width="3.6" opacity="0.75"/>
+        <polyline points="${pts}" fill="none" stroke="${rl.color}" stroke-width="2" stroke-dasharray="5,4" opacity="0.72"/>
+      `;
+    }).join('');
+
+    const stationLabels = OFFLINE_GEO_STATIONS.filter(st => z >= st.minZ).map(st => {
+      const p = projectMercator(st.lat, st.lng, z);
+      const sx = p.x - leftX, sy = p.y - topY;
+      if (sx < -60 || sx > W + 60 || sy < -25 || sy > H + 25) return '';
+      return `
+        <div style="position:absolute;left:${sx.toFixed(1)}px;top:${sy.toFixed(1)}px;transform:translate(-50%,-50%);display:flex;align-items:center;gap:3px;white-space:nowrap;">
+          <span style="width:6px;height:6px;border-radius:50%;background:#475569;border:1px solid #FFF;display:inline-block;"></span>
+          <span style="font-size:11px;font-weight:800;color:#334155;background:rgba(250,248,244,0.82);padding:0 4px;border-radius:4px;">${st.name}</span>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <svg width="100%" height="100%" style="position:absolute;inset:0;">
+        <defs>
+          <pattern id="geoGrid" width="48" height="48" patternUnits="userSpaceOnUse">
+            <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#E5DFD2" stroke-width="1"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="#F6F2E8"/>
+        <rect width="100%" height="100%" fill="url(#geoGrid)"/>
+        ${riverPaths}
+        ${railPaths}
+        <text x="12" y="22" fill="#475569" font-size="11.5" font-weight="800">⬆ N 北｜離線河川鐵道座標底圖</text>
+      </svg>
+      ${stationLabels}
+    `;
+  }
+
+  let renderTokenCounter = 0;
+
   function renderInteractiveRouteCanvas() {
-    if (!state.mapRouteKey.startsWith('d')) return;
+    if (!state.mapRouteKey.startsWith('d') && state.mapRouteKey !== 'pocket51') return;
     const vp = document.getElementById('routeViewport');
     if (!vp) return;
     const W = vp.clientWidth || 360;
@@ -2338,88 +2845,110 @@
     const leftX = centerPx.x - W / 2;
     const topY = centerPx.y - H / 2;
 
-    const landmarks = [
-      { name: '大阪・心齋橋', lat: 34.6716, lng: 135.5051 },
-      { name: '關西空港', lat: 34.4342, lng: 135.2451 },
-      { name: '宇治川', lat: 34.8905, lng: 135.8085 },
-      { name: '京都・東山祇園', lat: 35.0005, lng: 135.7800 },
-      { name: '伏見稻荷', lat: 34.9670, lng: 135.7747 },
-      { name: '嵐山', lat: 35.0129, lng: 135.6778 },
-      { name: '姬路', lat: 34.8394, lng: 134.6939 }
-    ];
-    const wmHtml = landmarks.map(lm => {
-      const p = projectMercator(lm.lat, lm.lng, z);
-      const sx = p.x - leftX, sy = p.y - topY;
-      if (sx < -80 || sx > W + 80 || sy < -30 || sy > H + 30) return '';
-      return `<div style="position:absolute;left:${sx.toFixed(1)}px;top:${sy.toFixed(1)}px;transform:translate(-50%,-50%);font-size:12px;font-weight:800;color:rgba(100,116,139,0.38);white-space:nowrap;">${lm.name}</div>`;
-    }).join('');
+    // 1. Always render Rich Offline Vector River & Railway Geography Base underneath!
+    document.getElementById('offlineGridLayer').innerHTML = buildOfflineGeoBaseHtml(W, H, z, leftX, topY);
 
-    document.getElementById('offlineGridLayer').innerHTML = `
-      <svg width="100%" height="100%" style="position:absolute;inset:0;">
-        <defs>
-          <pattern id="geoGrid" width="48" height="48" patternUnits="userSpaceOnUse">
-            <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#E3DDD0" stroke-width="1"/>
-          </pattern>
-        </defs>
-        <rect width="100%" height="100%" fill="url(#geoGrid)"/>
-        <text x="14" y="24" fill="#64748B" font-size="12" font-weight="800">⬆ N 北（離線座標投影）</text>
-      </svg>
-      ${wmHtml}
-    `;
-
+    // 2. Zero-Broken-Image Tile Layer (Synchronous Blob RAM hit -> Async CacheStorage/CORS fetch)
     const tileLayer = document.getElementById('tileLayer');
     const maxTile = Math.pow(2, z);
     const minTx = Math.floor(leftX / 256);
     const maxTx = Math.floor((leftX + W) / 256);
     const minTy = Math.max(0, Math.floor(topY / 256));
     const maxTy = Math.min(maxTile - 1, Math.floor((topY + H) / 256));
+    const token = ++renderTokenCounter;
 
     let tilesHtml = '';
+    const asyncQueue = [];
     for (let tx = minTx; tx <= maxTx; tx++) {
       for (let ty = minTy; ty <= maxTy; ty++) {
         const wrappedTx = ((tx % maxTile) + maxTile) % maxTile;
         const px = Math.round(tx * 256 - leftX);
         const py = Math.round(ty * 256 - topY);
-        const url = `https://tile.openstreetmap.org/${z}/${wrappedTx}/${ty}.png`;
-        tilesHtml += `<img class="map-tile" src="${url}" alt="" style="left:${px}px;top:${py}px;" onerror="this.style.display='none'" />`;
+        const url = esriTileUrl(z, ty, wrappedTx);
+        if (memTileBlobUrls.has(url)) {
+          tilesHtml += `<img class="map-tile" src="${memTileBlobUrls.get(url)}" alt="" style="left:${px}px;top:${py}px;" />`;
+        } else {
+          const slotId = `tslot_${token}_${wrappedTx}_${ty}`;
+          tilesHtml += `<div id="${slotId}" style="position:absolute;left:${px}px;top:${py}px;width:256px;height:256px;"></div>`;
+          asyncQueue.push({ slotId, url });
+        }
       }
     }
     tileLayer.innerHTML = tilesHtml;
 
-    const route = getRouteDefinition(state.mapRouteKey);
-    const screenPts = route.stops.map(s => {
-      const p = projectMercator(s.lat, s.lng, z);
-      return { x: p.x - leftX, y: p.y - topY, stop: s };
+    asyncQueue.forEach(({ slotId, url }) => {
+      resolveTileBlobUrl(url).then(bUrl => {
+        if (!bUrl || token !== renderTokenCounter) return;
+        const slot = document.getElementById(slotId);
+        if (slot) {
+          slot.innerHTML = `<img class="map-tile" src="${bUrl}" alt="" style="left:0;top:0;" />`;
+        }
+      });
     });
 
-    const polyPoints = screenPts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-    let arrowsSvg = '';
-    for (let i = 0; i < screenPts.length - 1; i++) {
-      const a = screenPts[i], b = screenPts[i + 1];
-      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-      const dx = b.x - a.x, dy = b.y - a.y;
-      if (Math.hypot(dx, dy) > 38 && mx > -20 && mx < W + 20 && my > -20 && my < H + 20) {
-        const angle = Math.atan2(dy, dx) * 180 / Math.PI;
-        arrowsSvg += `<polygon points="-5,-4 6,0 -5,4" fill="${route.color}" stroke="#FFF" stroke-width="1" transform="translate(${mx.toFixed(1)},${my.toFixed(1)}) rotate(${angle.toFixed(1)})" />`;
+    // 3. Pins & Route Polylines (Daily Route OR 51 Pocket Pins!)
+    let pinsHtml = '';
+    if (state.mapRouteKey === 'pocket51') {
+      document.getElementById('vectorLayer').innerHTML = '';
+      const catColors = {
+        'hotel': '#182F49',
+        'uji': '#3B6E4C',
+        'kyoto': '#C8431F',
+        'osaka-food': '#B45309',
+        'osaka-spot': '#0369A1',
+        'extra': '#6D28D9'
+      };
+      const pins = getActivePocketPins();
+      pinsHtml = pins.map((p, idx) => {
+        const pt = projectMercator(p.lat, p.lng, z);
+        const sx = pt.x - leftX, sy = pt.y - topY;
+        if (sx < -60 || sx > W + 60 || sy < -60 || sy > H + 60) return '';
+        const sel = idx === state.selectedStopIdx;
+        const bg = sel ? '#D65A31' : (catColors[p.cat] || '#182F49');
+        const shortLabel = p.name.split(/\s+/)[0].slice(0, 8);
+        return `
+          <button type="button" class="route-pin-btn ${sel ? 'selected' : ''}"
+            style="left:${sx.toFixed(1)}px;top:${sy.toFixed(1)}px;background:${bg};min-width:28px;height:28px;font-size:12px;"
+            onclick="event.stopPropagation();selectRouteStop(${idx})">${p.id}</button>
+          ${(sel || z >= 15) ? `<div class="route-pin-label" style="left:${sx.toFixed(1)}px;top:${sy.toFixed(1)}px;">${shortLabel}</div>` : ''}
+        `;
+      }).join('');
+    } else {
+      const route = getRouteDefinition(state.mapRouteKey);
+      const screenPts = route.stops.map(s => {
+        const p = projectMercator(s.lat, s.lng, z);
+        return { x: p.x - leftX, y: p.y - topY, stop: s };
+      });
+
+      const polyPoints = screenPts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+      let arrowsSvg = '';
+      for (let i = 0; i < screenPts.length - 1; i++) {
+        const a = screenPts[i], b = screenPts[i + 1];
+        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        const dx = b.x - a.x, dy = b.y - a.y;
+        if (Math.hypot(dx, dy) > 38 && mx > -20 && mx < W + 20 && my > -20 && my < H + 20) {
+          const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+          arrowsSvg += `<polygon points="-5,-4 6,0 -5,4" fill="${route.color}" stroke="#FFF" stroke-width="1" transform="translate(${mx.toFixed(1)},${my.toFixed(1)}) rotate(${angle.toFixed(1)})" />`;
+        }
       }
-    }
 
-    document.getElementById('vectorLayer').innerHTML = `
-      <polyline points="${polyPoints}" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
-      <polyline points="${polyPoints}" fill="none" stroke="${route.color}" stroke-width="4" stroke-dasharray="8,5" stroke-linecap="round" stroke-linejoin="round"/>
-      ${arrowsSvg}
-    `;
-
-    let pinsHtml = screenPts.map((p, idx) => {
-      if (p.x < -60 || p.x > W + 60 || p.y < -60 || p.y > H + 60) return '';
-      const sel = idx === state.selectedStopIdx;
-      return `
-        <button type="button" class="route-pin-btn ${sel ? 'selected' : ''}"
-          style="left:${p.x.toFixed(1)}px;top:${p.y.toFixed(1)}px;background:${sel ? '#D65A31' : route.color};"
-          onclick="event.stopPropagation();selectRouteStop(${idx})">${p.stop.num}</button>
-        <div class="route-pin-label" style="left:${p.x.toFixed(1)}px;top:${p.y.toFixed(1)}px;">${p.stop.short}</div>
+      document.getElementById('vectorLayer').innerHTML = `
+        <polyline points="${polyPoints}" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+        <polyline points="${polyPoints}" fill="none" stroke="${route.color}" stroke-width="4" stroke-dasharray="8,5" stroke-linecap="round" stroke-linejoin="round"/>
+        ${arrowsSvg}
       `;
-    }).join('');
+
+      pinsHtml = screenPts.map((p, idx) => {
+        if (p.x < -60 || p.x > W + 60 || p.y < -60 || p.y > H + 60) return '';
+        const sel = idx === state.selectedStopIdx;
+        return `
+          <button type="button" class="route-pin-btn ${sel ? 'selected' : ''}"
+            style="left:${p.x.toFixed(1)}px;top:${p.y.toFixed(1)}px;background:${sel ? '#D65A31' : route.color};"
+            onclick="event.stopPropagation();selectRouteStop(${idx})">${p.stop.num}</button>
+          <div class="route-pin-label" style="left:${p.x.toFixed(1)}px;top:${p.y.toFixed(1)}px;">${p.stop.short}</div>
+        `;
+      }).join('');
+    }
 
     if (state.userPos) {
       const up = projectMercator(state.userPos.lat, state.userPos.lng, z);
@@ -2466,6 +2995,38 @@
     vp.addEventListener('pointercancel', endDrag);
   }
 
+  function renderPocketPinInspector(pins) {
+    const idx = Math.min(state.selectedStopIdx, pins.length - 1);
+    const p = pins[idx];
+    if (!p) return;
+    let distHtml = '';
+    if (state.userPos) {
+      const d = haversineMeters(state.userPos.lat, state.userPos.lng, p.lat, p.lng);
+      const dir = bearingText(state.userPos.lat, state.userPos.lng, p.lat, p.lng);
+      distHtml = `<span class="tag green">📡 距你 ${dir} ${formatDist(d)}</span>`;
+    }
+    const safeName = p.name.replace(/'/g, "\\'");
+    document.getElementById('stopInspector').innerHTML = `
+      <div class="timeline-top" style="margin-bottom:5px;">
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <span class="time-badge" style="background:#182F49;">口袋 #${p.id}｜${p.area}</span>
+          ${distHtml}
+        </div>
+        <div style="display:flex;gap:5px;">
+          ${idx > 0 ? `<button class="btn-sm" style="padding:3px 9px;min-height:30px;" onclick="selectRouteStop(${idx - 1})">◀ 上個</button>` : ''}
+          ${idx < pins.length - 1 ? `<button class="btn-sm" style="padding:3px 9px;min-height:30px;" onclick="selectRouteStop(${idx + 1})">下個 ▶</button>` : ''}
+        </div>
+      </div>
+      <div style="font-weight:900;font-size:0.98rem;color:#0F172A;margin-bottom:3px;">${p.name}</div>
+      <div style="font-size:0.86rem;color:#334155;margin-bottom:9px;">${p.note || 'Google 我的地圖收藏點位'}</div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap;">
+        <a class="btn-sm accent" href="${navUrl(p.lat, p.lng, 'transit')}" target="_blank" rel="noopener">Google 導航此處 ↗</a>
+        <button class="btn-sm" onclick="mapView.lat=${p.lat};mapView.lng=${p.lng};mapView.zoom=15;renderInteractiveRouteCanvas();">放大看周邊街道</button>
+        ${navigator.onLine ? `<button class="btn-sm" onclick="openOnlineGoogleSpot(${p.lat}, ${p.lng}, '${safeName}')">Google線上框</button>` : ''}
+      </div>
+    `;
+  }
+
   function renderStopInspector(route) {
     const idx = Math.min(state.selectedStopIdx, route.stops.length - 1);
     const s = route.stops[idx];
@@ -2492,7 +3053,9 @@
       <div style="font-size:0.86rem;color:#334155;margin-bottom:9px;">${s.desc}</div>
       <div style="display:flex;gap:7px;flex-wrap:wrap;">
         <a class="btn-sm accent" href="${navUrl(s.lat, s.lng, s.mode)}" target="_blank" rel="noopener">Google 導航此站 ↗</a>
-        <button class="btn-sm" onclick="previewSpotOnMap(${s.lat}, ${s.lng}, '${safeName}')">Google 街景框</button>
+        ${state.mapRouteKey === 'd3' ? `<button class="btn-sm matcha" onclick="selectMapRoute('svg-uji')">🍵 看宇治離線手繪圖</button>` : ''}
+        ${state.mapRouteKey === 'd4' ? `<button class="btn-sm matcha" onclick="selectMapRoute('svg-kyoto')">⛩️ 看清水伏見手繪圖</button>` : ''}
+        ${navigator.onLine ? `<button class="btn-sm" onclick="openOnlineGoogleSpot(${s.lat}, ${s.lng}, '${safeName}')">Google線上框</button>` : ''}
       </div>
     `;
   }
@@ -3002,11 +3565,16 @@
   window.addEventListener('online', () => {
     updateNetworkBadge();
     syncLiveFxRate(false);
-    if (state.currentTab === 'map') renderInteractiveRouteCanvas();
+    updateTileCacheStatusUI();
+    precacheCoreMapTiles(false);
+    if (state.currentTab === 'map') renderMapTab();
   });
   window.addEventListener('offline', () => {
     updateNetworkBadge();
-    if (state.currentTab === 'map') renderInteractiveRouteCanvas();
+    updateTileCacheStatusUI();
+    const ifr = document.getElementById('googleMapIframe');
+    if (ifr) ifr.src = 'about:blank';
+    if (state.currentTab === 'map') renderMapTab();
   });
   window.addEventListener('resize', () => {
     if (state.currentTab === 'map') renderInteractiveRouteCanvas();
@@ -3014,9 +3582,10 @@
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').then(() => {
+      navigator.serviceWorker.register('./sw.js').then(reg => {
         state.swReady = true;
         updateNetworkBadge();
+        try { reg.update(); } catch (_) {}
         const el = document.getElementById('swCacheStatus');
         if (el) el.textContent = '• 狀態：✅ PWA 離線快取已啟用！關閉網路或重開機皆可直接開啟。';
       }).catch(() => {});
@@ -3038,6 +3607,8 @@
     convertFromJpy();
     calcTaxRefund();
     syncLiveFxRate(false);
+    updateTileCacheStatusUI();
+    setTimeout(() => precacheCoreMapTiles(false), 1200);
   })();
 </script>
 </body>
