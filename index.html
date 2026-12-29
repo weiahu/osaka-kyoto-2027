@@ -1136,20 +1136,21 @@
           <input id="taxGrossInput" type="number" inputmode="numeric" class="field-input" value="11000" oninput="calcTaxRefund()" />
         </div>
         <div>
-          <label class="field-label" for="taxRateSelect">消費稅率 / 優惠券折扣</label>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <select id="taxRateSelect" class="field-input" style="flex:1;min-width:120px;" onchange="calcTaxRefund()">
-              <option value="0.10">10% 一般/藥妝</option>
-              <option value="0.08">8% 食品外帶</option>
-            </select>
-            <select id="couponSelect" class="field-input" style="flex:1;min-width:105px;" onchange="calcTaxRefund()">
-              <option value="0">無折扣</option>
-              <option value="0.03">3% OFF</option>
-              <option value="0.05">5% OFF</option>
-              <option value="0.07">7% OFF</option>
-              <option value="0.08">8% OFF</option>
-            </select>
-          </div>
+          <label class="field-label" for="taxRateSelect">消費稅率</label>
+          <select id="taxRateSelect" class="field-input" onchange="calcTaxRefund()">
+            <option value="0.10">10%（一般品・藥妝・電器）</option>
+            <option value="0.08">8%（食品・飲料外帶）</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="couponSelect">店家優惠券折扣</label>
+          <select id="couponSelect" class="field-input" onchange="calcTaxRefund()">
+            <option value="0">無優惠券折扣 (0%)</option>
+            <option value="0.03">3% OFF 優惠券</option>
+            <option value="0.05">5% OFF（百貨/唐吉1萬）</option>
+            <option value="0.07">7% OFF（Bic/唐吉3萬/藥妝）</option>
+            <option value="0.08">8% OFF 優惠券</option>
+          </select>
         </div>
       </div>
       <div id="taxCalcOutput" class="result-banner"></div>
