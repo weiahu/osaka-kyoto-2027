@@ -1,4 +1,4 @@
-const APP_CACHE = 'osaka-kyoto-2027-shell-v7';
+const APP_CACHE = 'osaka-kyoto-2027-shell-v8';
 const TILE_CACHE = 'osaka-kyoto-2027-tiles-v4';
 const MAX_TILES = 600;
 
@@ -19,7 +19,13 @@ const APP_SHELL = [
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(APP_CACHE)
-      .then(cache => cache.addAll(APP_SHELL))
+      .then(cache => Promise.all(
+        APP_SHELL.map(u =>
+          fetch(new Request(u, { cache: 'reload' })).then(res => {
+            if (res && res.ok) return cache.put(u, res);
+          })
+        )
+      ))
       .then(() => self.skipWaiting())
   );
 });
@@ -67,11 +73,32 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // 2. Cache-first with background refresh for same-origin PWA files
+  // 2. Same-origin PWA files: Network-first (2.5s timeout) for HTML navigations so mobile updates immediately,
+  //    with instant offline fallback to APP_CACHE!
   if (url.origin === self.location.origin) {
+    if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
+      event.respondWith(
+        caches.open(APP_CACHE).then(async cache => {
+          try {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 2500);
+            const res = await fetch(req, { cache: 'no-cache', signal: ctrl.signal });
+            clearTimeout(timer);
+            if (res && res.ok) {
+              cache.put(req, res.clone());
+              cache.put('./index.html', res.clone());
+              return res;
+            }
+          } catch (_) {}
+          return (await cache.match(req)) || (await cache.match('./index.html')) || new Response('Offline', { status: 503 });
+        })
+      );
+      return;
+    }
+
     event.respondWith(
       caches.open(APP_CACHE).then(async cache => {
-        const cached = await cache.match(req) || (req.mode === 'navigate' ? await cache.match('./index.html') : null);
+        const cached = await cache.match(req);
         const fetchPromise = fetch(req).then(res => {
           if (res && res.ok) cache.put(req, res.clone());
           return res;
