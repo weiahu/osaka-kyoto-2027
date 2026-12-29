@@ -10,20 +10,25 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <title>2027 大阪・宇治・京都 5日離線隨身通</title>
-  <meta name="description" content="巨廷工程顧問 2027/01/06–01/10 大阪伴自由5日離線旅遊速查表：每日互動路線地圖、宇治鳳凰堂攻略、早清水八坂午伏見動線、乘車防呆卡、51處口袋名單與退稅試算。" />
+  <meta name="description" content="巨廷工程顧問 2027/01/06–01/10 大阪伴自由5日離線旅遊速查表：字體縮放、極簡收折行程、每日互動路線地圖、神社參拜賽錢攻略、51處口袋名單與自動即時匯率退稅試算。" />
   <style>
     *, *::before, *::after { box-sizing: border-box; }
-    html, body {
+    html {
+      font-size: 17px; /* 100% 預設加大基準字級，由上方 90%~150% 拉桿動態調整 */
+      -webkit-text-size-adjust: 100%;
+    }
+    body {
       margin: 0;
       padding: 0;
       background: #F5F1E8;
       color: #1E293B;
       font-family: "PingFang TC", "Noto Sans TC", "Hiragino Sans", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
-      font-size: 15px;
-      line-height: 1.55;
+      font-size: 1rem;
+      line-height: 1.6;
       -webkit-font-smoothing: antialiased;
+      word-break: break-word;
     }
-    button, input, select { font-family: inherit; font-size: inherit; }
+    button, input, select { font-family: inherit; }
     a { color: inherit; text-decoration: none; }
 
     .app-shell {
@@ -34,43 +39,95 @@
       box-shadow: 0 0 32px rgba(24, 47, 73, 0.08);
       padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
       position: relative;
+      overflow-x: clip;
     }
 
-    /* Sticky Top Header */
+    /* Smart Auto-Hide Sticky Header (往下滑收起，往上看才浮現) */
     .top-header {
       position: sticky;
       top: 0;
-      z-index: 40;
+      z-index: 45;
       background: #182F49;
       color: #FAF7F2;
-      padding: 14px 16px 12px;
-      box-shadow: 0 3px 12px rgba(15, 29, 46, 0.18);
+      padding: 10px 14px 11px;
+      box-shadow: 0 4px 14px rgba(15, 29, 46, 0.2);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
     }
+    .top-header.header-hidden {
+      transform: translateY(-105%);
+      pointer-events: none;
+    }
+
+    /* Font Size Slider Bar at Very Top */
+    .font-ctrl-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 5px 10px;
+      margin-bottom: 8px;
+      font-size: 13.5px; /* 固定控制列字級，避免拉到 150% 時控制列本身擠爆 */
+    }
+    .font-ctrl-label {
+      font-weight: 800;
+      color: #F8FAFC;
+      white-space: nowrap;
+    }
+    .font-slider {
+      flex: 1;
+      min-width: 70px;
+      height: 22px;
+      accent-color: #D65A31;
+      cursor: pointer;
+      margin: 0;
+    }
+    .font-pct-badge {
+      font-weight: 900;
+      color: #FDBA74;
+      min-width: 42px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .font-reset-btn {
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
     .header-row {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
     }
     .app-title {
       margin: 0;
-      font-size: 1.18rem;
+      font-size: 1.06rem;
       font-weight: 800;
-      letter-spacing: 0.02em;
+      letter-spacing: 0.01em;
       line-height: 1.3;
     }
     .app-subtitle {
-      margin: 3px 0 0;
-      font-size: 0.77rem;
+      margin: 2px 0 0;
+      font-size: 0.75rem;
       color: #CBD5E1;
     }
     .net-badge {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 4px 10px;
+      padding: 3px 9px;
       border-radius: 999px;
-      font-size: 0.72rem;
+      font-size: 12px;
       font-weight: 700;
       white-space: nowrap;
       background: rgba(255, 255, 255, 0.13);
@@ -90,23 +147,22 @@
       display: flex;
       gap: 7px;
       overflow-x: auto;
-      padding-top: 11px;
+      padding-top: 9px;
       scrollbar-width: none;
     }
     .day-strip::-webkit-scrollbar { display: none; }
     .day-pill {
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.18);
       background: #264261;
       color: #E2E8F0;
       padding: 6px 13px;
       border-radius: 999px;
-      font-size: 0.81rem;
+      font-size: 0.84rem;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
-      transition: background 0.15s, transform 0.1s;
+      min-height: 36px;
     }
-    .day-pill:active { transform: scale(0.97); }
     .day-pill.active {
       background: #D65A31;
       border-color: #E26D45;
@@ -114,7 +170,7 @@
       box-shadow: 0 2px 8px rgba(214, 90, 49, 0.35);
     }
 
-    .view-panel { display: none; padding: 16px; }
+    .view-panel { display: none; padding: 14px; }
     .view-panel.active { display: block; }
 
     .day-heading-row {
@@ -123,51 +179,47 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 11px;
     }
     .day-heading {
       margin: 0;
-      font-size: 1.1rem;
-      font-weight: 800;
+      font-size: 1.12rem;
+      font-weight: 900;
       color: #182F49;
+      line-height: 1.35;
+    }
+    .top-action-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
     }
     .ghost-link-btn {
       border: 1px solid #D65A31;
       background: #FFF6F2;
       color: #C04821;
-      padding: 5px 12px;
+      padding: 5px 11px;
       border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 700;
+      font-size: 0.8rem;
+      font-weight: 800;
       cursor: pointer;
       white-space: nowrap;
+      min-height: 34px;
+      display: inline-flex;
+      align-items: center;
     }
-
-    /* Warm Summary Card */
-    .summary-card {
-      background: #FDF3E7;
-      border: 1px solid #F0D5B5;
-      border-radius: 14px;
-      padding: 12px 14px;
-      margin-bottom: 14px;
-    }
-    .summary-row {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-      padding: 5px 0;
-      font-size: 0.84rem;
-      border-bottom: 1px dashed #ECCBA4;
-    }
-    .summary-row:last-child { border-bottom: none; padding-bottom: 0; }
-    .summary-row:first-child { padding-top: 0; }
-    .summary-label {
-      font-weight: 700;
-      color: #7C3E1D;
+    .fold-all-btn {
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #334155;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
       white-space: nowrap;
-      min-width: 88px;
+      min-height: 34px;
     }
-    .summary-val { color: #334155; }
 
     /* Mode Switcher */
     .mode-switcher {
@@ -177,7 +229,7 @@
       background: #EDE8DD;
       padding: 5px;
       border-radius: 12px;
-      margin-bottom: 13px;
+      margin-bottom: 12px;
     }
     .mode-btn {
       flex: 1 1 auto;
@@ -186,11 +238,11 @@
       color: #475569;
       padding: 8px 9px;
       border-radius: 9px;
-      font-size: 0.79rem;
-      font-weight: 700;
+      font-size: 0.82rem;
+      font-weight: 800;
       cursor: pointer;
       text-align: center;
-      transition: all 0.15s;
+      min-height: 38px;
     }
     .mode-btn.active {
       background: #FFFFFF;
@@ -201,60 +253,157 @@
     .mode-btn.active.michiu { background: #182F49; color: #FFFFFF; }
     .mode-btn.active.terracotta { background: #D65A31; color: #FFFFFF; }
 
-    /* Highlight & Transit Guide Boxes */
-    .highlight-box {
-      background: #EEF6F0;
-      border: 1px solid #BCD8C4;
+    /* ==================== COLLAPSIBLE ACCORDION CARDS ==================== */
+    /* 1. Itinerary Stop Card: Shows ONLY [Time + Place Title] when closed */
+    details.stop-fold {
+      background: #FFFFFF;
+      border: 1px solid #E2DDD2;
       border-radius: 14px;
+      margin-bottom: 9px;
+      box-shadow: 0 2px 6px rgba(24, 47, 73, 0.04);
+      overflow: hidden;
+    }
+    details.stop-fold.matcha-border {
+      border: 2px solid #3B6E4C;
+      background: #F9FCF9;
+    }
+    details.stop-fold[open] {
+      border-color: #C7BFAF;
+      box-shadow: 0 4px 12px rgba(24, 47, 73, 0.07);
+    }
+    details.stop-fold > summary {
+      list-style: none;
+      cursor: pointer;
       padding: 13px 14px;
-      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      user-select: none;
+      min-height: 54px;
     }
-    .highlight-box.warn {
-      background: #FFF8EB;
-      border-color: #F3D19C;
+    details.stop-fold > summary::-webkit-details-marker { display: none; }
+    .stop-sum-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 10px;
+      min-width: 0;
+      flex: 1;
     }
-    .highlight-box.michiu-note {
-      background: #EEF2F8;
-      border-color: #C5D3E8;
+    .stop-sum-title {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #0F172A;
+      line-height: 1.38;
     }
-    .highlight-box.transit-guide {
+    .fold-arrow {
+      color: #64748B;
+      font-size: 0.9rem;
+      font-weight: 900;
+      transition: transform 0.18s ease;
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #F1EFEA;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    details[open] > summary .fold-arrow {
+      transform: rotate(180deg);
+      background: #182F49;
+      color: #FFFFFF;
+    }
+    .stop-fold-body {
+      padding: 0 14px 14px;
+      border-top: 1px dashed #EAE4D8;
+      padding-top: 11px;
+    }
+
+    /* 2. Secondary Info Collapsible Fold (Weather, Transit Guide, Notices, Checklists) */
+    details.section-fold {
+      background: #FDF3E7;
+      border: 1px solid #EED3B3;
+      border-radius: 13px;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+    details.section-fold.transit {
       background: #F2F6FC;
       border: 1.5px solid #B8CBE5;
     }
-    .box-title {
-      margin: 0 0 7px;
-      font-size: 0.9rem;
-      font-weight: 800;
-      color: #1E3A2F;
+    details.section-fold.warn {
+      background: #FFF8EB;
+      border: 1.5px solid #F2CE94;
+    }
+    details.section-fold.green {
+      background: #EEF6F0;
+      border: 1.5px solid #BCD8C4;
+    }
+    details.section-fold.white {
+      background: #FFFFFF;
+      border: 1px solid #E2DDD2;
+    }
+    details.section-fold > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 11px 14px;
       display: flex;
       align-items: center;
-      gap: 6px;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #182F49;
+      user-select: none;
+      min-height: 48px;
     }
-    .highlight-box.warn .box-title { color: #854D0E; }
-    .highlight-box.michiu-note .box-title { color: #182F49; }
-    .highlight-box.transit-guide .box-title { color: #182F49; }
+    details.section-fold > summary::-webkit-details-marker { display: none; }
+    .section-fold-body {
+      padding: 2px 14px 13px;
+      font-size: 0.88rem;
+      color: #334155;
+    }
 
+    /* Summary Rows */
+    .summary-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 10px;
+      padding: 6px 0;
+      font-size: 0.88rem;
+      border-bottom: 1px dashed #ECCBA4;
+    }
+    .summary-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .summary-label { font-weight: 800; color: #7C3E1D; min-width: 92px; }
+    .summary-val { color: #1E293B; flex: 1; min-width: 180px; }
+
+    /* Transit Sub-blocks */
     .transit-leg {
       background: #FFFFFF;
       border: 1px solid #D6E1F0;
       border-radius: 11px;
       padding: 10px 12px;
       margin-top: 8px;
-      font-size: 0.82rem;
+      font-size: 0.86rem;
       color: #1E293B;
+      line-height: 1.58;
     }
     .transit-trap {
       background: #FEF2F2;
       border: 1px solid #FECACA;
       color: #991B1B;
       border-radius: 10px;
-      padding: 8px 11px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      margin-top: 8px;
+      padding: 9px 11px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      margin-top: 6px;
     }
 
-    /* Timeline Cards */
+    /* Regular Cards & Badges */
     .card {
       background: #FFFFFF;
       border: 1px solid #E6E0D4;
@@ -275,24 +424,28 @@
       display: inline-block;
       background: #182F49;
       color: #FFFFFF;
-      font-size: 0.75rem;
-      font-weight: 700;
+      font-size: 0.78rem;
+      font-weight: 800;
       padding: 3px 10px;
       border-radius: 999px;
-      letter-spacing: 0.02em;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
     }
     .time-badge.critical { background: #C8431F; }
     .time-badge.matcha { background: #3B6E4C; }
+
     .card-title {
       margin: 0 0 5px;
-      font-size: 0.97rem;
+      font-size: 1rem;
       font-weight: 800;
       color: #0F172A;
+      line-height: 1.38;
     }
     .card-desc {
       margin: 0;
-      font-size: 0.84rem;
-      color: #475569;
+      font-size: 0.88rem;
+      color: #334155;
+      line-height: 1.6;
     }
     .tag {
       display: inline-flex;
@@ -300,7 +453,7 @@
       gap: 4px;
       padding: 3px 9px;
       border-radius: 999px;
-      font-size: 0.73rem;
+      font-size: 0.76rem;
       font-weight: 700;
       background: #F1EFEA;
       color: #475569;
@@ -312,9 +465,9 @@
     .card-actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 7px;
-      margin-top: 10px;
-      padding-top: 9px;
+      gap: 8px;
+      margin-top: 11px;
+      padding-top: 10px;
       border-top: 1px solid #F1ECE2;
     }
     .btn-sm {
@@ -322,74 +475,39 @@
       align-items: center;
       justify-content: center;
       gap: 5px;
-      padding: 6px 12px;
-      border-radius: 9px;
-      font-size: 0.78rem;
-      font-weight: 700;
+      padding: 7px 13px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 800;
       cursor: pointer;
       border: 1px solid #D8D1C5;
       background: #FAF8F4;
       color: #1E293B;
-      min-height: 34px;
+      min-height: 38px;
     }
     .btn-sm.primary { background: #182F49; border-color: #182F49; color: #FFFFFF; }
     .btn-sm.accent { background: #D65A31; border-color: #D65A31; color: #FFFFFF; }
     .btn-sm.matcha { background: #3B6E4C; border-color: #3B6E4C; color: #FFFFFF; }
 
-    /* Uji Lunch Chooser */
-    .lunch-chooser {
-      border: 2px solid #3B6E4C;
-      background: #F5FAF6;
-      border-radius: 15px;
-      padding: 13px;
-      margin-bottom: 12px;
-    }
+    /* Uji Lunch Tabs */
     .lunch-tabs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 7px;
-      margin: 9px 0 11px;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+      margin: 6px 0 11px;
     }
     .lunch-tab {
-      border: 1px solid #B7D4C0;
+      border: 1.5px solid #B7D4C0;
       background: #FFFFFF;
       color: #2B5B3B;
       padding: 9px 8px;
       border-radius: 10px;
-      font-size: 0.81rem;
+      font-size: 0.84rem;
       font-weight: 800;
       cursor: pointer;
       text-align: center;
     }
     .lunch-tab.active { background: #3B6E4C; border-color: #3B6E4C; color: #FFFFFF; }
-
-    /* Collapsible Details */
-    details.step-details {
-      background: #FFFFFF;
-      border: 1px solid #E6E0D4;
-      border-radius: 12px;
-      padding: 10px 13px;
-      margin-bottom: 12px;
-    }
-    details.step-details summary {
-      font-size: 0.85rem;
-      font-weight: 800;
-      color: #182F49;
-      cursor: pointer;
-      list-style: none;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    details.step-details summary::-webkit-details-marker { display: none; }
-    .step-table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 8px;
-      font-size: 0.8rem;
-    }
-    .step-table td { padding: 5px 2px; border-bottom: 1px dashed #EAE4D8; }
-    .step-table td:last-child { text-align: right; font-weight: 700; color: #182F49; white-space: nowrap; }
 
     /* Checklists */
     .check-item {
@@ -405,18 +523,18 @@
       user-select: none;
     }
     .check-item input[type="checkbox"] {
-      width: 19px;
-      height: 19px;
-      margin-top: 2px;
+      width: 20px;
+      height: 20px;
+      margin-top: 3px;
       accent-color: #3B6E4C;
       flex-shrink: 0;
     }
     .check-item.done { background: #F3F2EE; opacity: 0.72; }
     .check-item.done .check-text { text-decoration: line-through; color: #64748B; }
-    .check-text { font-size: 0.87rem; font-weight: 600; color: #1E293B; }
-    .check-sub { display: block; font-size: 0.75rem; font-weight: 400; color: #64748B; margin-top: 2px; }
+    .check-text { font-size: 0.9rem; font-weight: 700; color: #1E293B; }
+    .check-sub { display: block; font-size: 0.78rem; font-weight: 400; color: #64748B; margin-top: 2px; }
 
-    /* ==================== HYBRID ONLINE/OFFLINE INTERACTIVE ROUTE MAP ==================== */
+    /* ==================== INTERACTIVE ROUTE MAP ==================== */
     .map-day-strip {
       display: flex;
       gap: 6px;
@@ -432,16 +550,13 @@
       color: #334155;
       padding: 7px 13px;
       border-radius: 999px;
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       font-weight: 800;
       white-space: nowrap;
       cursor: pointer;
+      min-height: 36px;
     }
-    .map-day-chip.active {
-      background: #D65A31;
-      border-color: #D65A31;
-      color: #FFFFFF;
-    }
+    .map-day-chip.active { background: #D65A31; border-color: #D65A31; color: #FFFFFF; }
 
     .interactive-map-shell {
       border: 1px solid #D5CEC0;
@@ -454,8 +569,8 @@
     .map-topbar {
       background: #182F49;
       color: #FAF7F2;
-      padding: 8px 12px;
-      font-size: 0.78rem;
+      padding: 9px 12px;
+      font-size: 0.82rem;
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -466,7 +581,7 @@
     .route-viewport {
       position: relative;
       width: 100%;
-      height: 365px;
+      height: 350px;
       overflow: hidden;
       background: #F4EFE4;
       touch-action: none;
@@ -474,12 +589,8 @@
       user-select: none;
     }
     .route-viewport:active { cursor: grabbing; }
-    .tile-layer, .offline-grid-layer, .vector-layer, .pin-layer {
-      position: absolute;
-      inset: 0;
-    }
-    .offline-grid-layer, .vector-layer { pointer-events: none; }
-    .pin-layer { pointer-events: none; }
+    .tile-layer, .offline-grid-layer, .vector-layer, .pin-layer { position: absolute; inset: 0; }
+    .offline-grid-layer, .vector-layer, .pin-layer { pointer-events: none; }
     .map-tile {
       position: absolute;
       width: 256px;
@@ -495,10 +606,10 @@
       pointer-events: auto;
       border: 2.5px solid #FFFFFF;
       border-radius: 999px;
-      min-width: 30px;
-      height: 30px;
+      min-width: 32px;
+      height: 32px;
       padding: 0 7px;
-      font-size: 0.78rem;
+      font-size: 14px;
       font-weight: 900;
       color: #FFFFFF;
       background: #182F49;
@@ -507,24 +618,23 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      transition: transform 0.14s;
       z-index: 5;
     }
     .route-pin-btn.selected {
       background: #D65A31;
-      transform: translate(-50%, -50%) scale(1.22);
+      transform: translate(-50%, -50%) scale(1.2);
       z-index: 12;
       box-shadow: 0 0 0 4px rgba(214, 90, 49, 0.28), 0 3px 10px rgba(0, 0, 0, 0.4);
     }
     .route-pin-label {
       position: absolute;
-      transform: translate(-50%, 16px);
+      transform: translate(-50%, 17px);
       background: rgba(255, 255, 255, 0.94);
       color: #0F172A;
       border: 1px solid #D5CEC0;
       padding: 1px 6px;
       border-radius: 6px;
-      font-size: 0.71rem;
+      font-size: 12px;
       font-weight: 800;
       white-space: nowrap;
       pointer-events: none;
@@ -553,14 +663,14 @@
       z-index: 20;
     }
     .map-ctrl-btn {
-      width: 36px;
-      height: 36px;
+      width: 38px;
+      height: 38px;
       border-radius: 10px;
       border: 1px solid #D5CEC0;
       background: rgba(255, 255, 255, 0.95);
       color: #182F49;
       font-weight: 900;
-      font-size: 1rem;
+      font-size: 15px;
       cursor: pointer;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
       display: flex;
@@ -575,7 +685,7 @@
       border: 1px solid #D5CEC0;
       border-radius: 6px;
       padding: 2px 8px;
-      font-size: 0.7rem;
+      font-size: 11.5px;
       font-weight: 700;
       color: #334155;
       z-index: 18;
@@ -588,30 +698,14 @@
       background: rgba(255, 255, 255, 0.78);
       padding: 1px 6px;
       border-radius: 4px;
-      font-size: 0.66rem;
+      font-size: 11px;
       color: #475569;
       z-index: 18;
       pointer-events: none;
     }
-    .stop-inspector {
-      background: #FFFFFF;
-      border-top: 1px solid #E5DEC9;
-      padding: 12px 14px;
-    }
-
-    .map-frame-wrap {
-      background: #EDE8DD;
-      border: 1px solid #DCD5C7;
-      border-radius: 14px;
-      overflow: hidden;
-      margin-bottom: 12px;
-    }
-    .map-iframe {
-      width: 100%;
-      height: 360px;
-      border: 0;
-      display: block;
-    }
+    .stop-inspector { background: #FFFFFF; border-top: 1px solid #E5DEC9; padding: 12px 14px; }
+    .map-frame-wrap { background: #EDE8DD; border: 1px solid #DCD5C7; border-radius: 14px; overflow: hidden; margin-bottom: 12px; }
+    .map-iframe { width: 100%; height: 350px; border: 0; display: block; }
     .gps-bar {
       display: flex;
       flex-wrap: wrap;
@@ -625,15 +719,15 @@
       margin-bottom: 11px;
     }
 
-    /* Pocket List */
+    /* Pocket List (Collapsible Compact Cards) */
     .search-input {
       width: 100%;
-      padding: 10px 13px;
+      padding: 11px 13px;
       border: 1px solid #D5CEC0;
       border-radius: 11px;
       background: #FFFFFF;
       margin-bottom: 10px;
-      font-size: 0.9rem;
+      font-size: max(16px, 0.95rem); /* 防 iOS Safari 點擊輸入框自動放大畫面 */
     }
     .cat-strip {
       display: flex;
@@ -648,93 +742,62 @@
       border: 1px solid #DCD5C7;
       background: #FFFFFF;
       color: #334155;
-      padding: 6px 12px;
+      padding: 7px 13px;
       border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 700;
+      font-size: 0.82rem;
+      font-weight: 800;
       white-space: nowrap;
       cursor: pointer;
     }
     .cat-chip.active { background: #182F49; border-color: #182F49; color: #FFFFFF; }
 
-    /* Driver Cards & Modal */
+    /* Driver Cards, Saisen & Modals */
     .phrase-card {
       background: #FFFFFF;
       border: 1px solid #E6E0D4;
       border-radius: 14px;
       padding: 14px;
-      margin-bottom: 11px;
+      margin-bottom: 10px;
     }
-    .phrase-jp {
-      font-size: 1.2rem;
-      font-weight: 800;
-      color: #0F172A;
-      margin: 6px 0;
-      line-height: 1.4;
-    }
-    .phrase-label { font-size: 0.78rem; font-weight: 700; color: #D65A31; }
+    .phrase-jp { font-size: 1.18rem; font-weight: 800; color: #0F172A; margin: 6px 0; line-height: 1.42; }
+    .phrase-label { font-size: 0.8rem; font-weight: 800; color: #D65A31; }
 
-    /* Saisen (Shrine Offering Coin Luck) Guide */
     .saisen-hero {
       background: linear-gradient(135deg, #FFF8EB 0%, #FDECE4 100%);
       border: 2px solid #D65A31;
       border-radius: 14px;
-      padding: 13px 14px;
-      margin-bottom: 12px;
+      padding: 12px 14px;
+      margin-bottom: 11px;
     }
-    .saisen-list {
-      display: grid;
-      gap: 7px;
-      margin-bottom: 14px;
-    }
+    .saisen-list { display: grid; gap: 7px; margin-bottom: 12px; }
     .saisen-item {
       display: flex;
+      flex-wrap: wrap;
       align-items: flex-start;
-      gap: 10px;
-      padding: 9px 12px;
+      gap: 8px 10px;
+      padding: 10px 12px;
       border-radius: 11px;
       background: #FFFFFF;
       border: 1px solid #D2E5D8;
     }
-    .saisen-item.best {
-      background: #F2FAF4;
-      border: 2px solid #3B6E4C;
-    }
-    .saisen-item.bad {
-      background: #FEF6F6;
-      border: 1px solid #F5C6C6;
-    }
+    .saisen-item.best { background: #F2FAF4; border: 2px solid #3B6E4C; }
+    .saisen-item.bad { background: #FEF6F6; border: 1px solid #F5C6C6; }
     .coin-badge {
-      min-width: 68px;
+      min-width: 72px;
       text-align: center;
-      padding: 4px 8px;
+      padding: 4px 9px;
       border-radius: 999px;
-      font-size: 0.82rem;
+      font-size: 0.84rem;
       font-weight: 900;
       background: #E7F3EB;
       color: #1E462D;
       flex-shrink: 0;
     }
-    .saisen-item.best .coin-badge {
-      background: #3B6E4C;
-      color: #FFFFFF;
-    }
-    .saisen-item.bad .coin-badge {
-      background: #FEE2E2;
-      color: #991B1B;
-    }
-    .saisen-meaning {
-      font-size: 0.86rem;
-      font-weight: 800;
-      color: #0F172A;
-      line-height: 1.35;
-    }
+    .saisen-item.best .coin-badge { background: #3B6E4C; color: #FFFFFF; }
+    .saisen-item.bad .coin-badge { background: #FEE2E2; color: #991B1B; }
+    .saisen-meaning { font-size: 0.9rem; font-weight: 800; color: #0F172A; line-height: 1.38; }
     .saisen-item.bad .saisen-meaning { color: #991B1B; }
-    .saisen-jp {
-      font-size: 0.75rem;
-      color: #64748B;
-      margin-top: 2px;
-    }
+    .saisen-jp { font-size: 0.78rem; color: #64748B; margin-top: 2px; }
 
     .modal-backdrop {
       display: none;
@@ -742,7 +805,7 @@
       inset: 0;
       z-index: 100;
       background: rgba(15, 23, 42, 0.88);
-      padding: 16px;
+      padding: 14px;
       align-items: center;
       justify-content: center;
     }
@@ -753,34 +816,46 @@
       width: 100%;
       max-width: 540px;
       border-radius: 20px;
-      padding: 24px 20px;
+      padding: 22px 18px;
       text-align: center;
     }
     .modal-box.scrollable {
       max-height: 86vh;
       overflow-y: auto;
       text-align: left;
-      padding: 18px 16px;
+      padding: 18px 15px;
     }
-    .modal-jp { font-size: 1.72rem; font-weight: 900; line-height: 1.42; margin: 14px 0; word-break: break-word; }
-    .modal-sub { font-size: 0.98rem; color: #475569; margin-bottom: 18px; }
+    .modal-jp { font-size: 1.65rem; font-weight: 900; line-height: 1.42; margin: 14px 0; word-break: break-word; }
+    .modal-sub { font-size: 0.96rem; color: #475569; margin-bottom: 18px; }
 
-    /* Calculators */
+    /* Calculators & Live FX Bar */
+    .fx-live-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #EEF6F0;
+      border: 1px solid #BCD8C4;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 11px;
+      font-size: 0.84rem;
+    }
     .calc-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 10px;
     }
-    @media (max-width: 420px) { .calc-grid { grid-template-columns: 1fr; } }
-    .field-label { display: block; font-size: 0.77rem; font-weight: 700; color: #475569; margin-bottom: 4px; }
+    .field-label { display: block; font-size: 0.8rem; font-weight: 800; color: #475569; margin-bottom: 4px; }
     .field-input {
       width: 100%;
-      padding: 9px 11px;
+      padding: 10px 11px;
       border: 1px solid #D5CEC0;
       border-radius: 10px;
       background: #FAF8F4;
-      font-size: 0.95rem;
-      font-weight: 700;
+      font-size: max(16px, 0.96rem);
+      font-weight: 800;
     }
     .result-banner {
       background: #182F49;
@@ -792,11 +867,11 @@
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 10px;
     }
-    .result-big { font-size: 1.35rem; font-weight: 900; color: #FDBA74; }
+    .result-big { font-size: 1.38rem; font-weight: 900; color: #FDBA74; }
 
-    /* Bottom Navigation */
+    /* Fixed Bottom Navigation (固定 px 字級，放大 150% 時也不會爆框或換行) */
     .bottom-nav {
       position: fixed;
       bottom: 0;
@@ -820,12 +895,13 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 2px;
+      gap: 3px;
       padding: 5px 2px;
       cursor: pointer;
-      font-size: 0.71rem;
-      font-weight: 700;
+      font-size: 12px;
+      font-weight: 800;
       border-radius: 10px;
+      white-space: nowrap;
     }
     .nav-btn svg {
       width: 21px;
@@ -841,18 +917,37 @@
 </head>
 <body>
 <div class="app-shell">
-  <!-- Sticky Top Header -->
-  <header class="top-header">
+  <!-- Smart Auto-Hide Header: 往下滑自動收起加大版面，往上回滑才浮現 -->
+  <header id="topHeader" class="top-header">
+    <!-- Font Scale Percentage Slider (90% ~ 150%) -->
+    <div class="font-ctrl-bar">
+      <span class="font-ctrl-label">Aa 字體</span>
+      <input
+        id="fontScaleSlider"
+        type="range"
+        min="90"
+        max="150"
+        step="5"
+        value="100"
+        class="font-slider"
+        aria-label="字體大小百分比調整"
+        oninput="setFontScale(this.value)"
+      />
+      <span id="fontScaleLabel" class="font-pct-badge">100%</span>
+      <button type="button" class="font-reset-btn" onclick="setFontScale(100)">重設</button>
+    </div>
+
     <div class="header-row">
-      <div>
+      <div style="min-width:0;">
         <h1 class="app-title">大阪・宇治・京都 5日隨身通</h1>
-        <p class="app-subtitle">2027/01/06 (三) – 01/10 (日)｜心齋橋連住4晚・離線可用</p>
+        <p class="app-subtitle">2027/01/06(三)–01/10(日)｜心齋橋連住4晚・上滑顯示選單</p>
       </div>
       <div id="netBadge" class="net-badge" title="自動偵測網路與離線快取狀態">
         <span class="net-dot"></span>
         <span id="netText">離線就緒</span>
       </div>
     </div>
+
     <div class="day-strip" id="dayStrip" role="tablist" aria-label="選擇天數">
       <button class="day-pill" data-day="1" onclick="selectDay(1)">D1 1/6(三)</button>
       <button class="day-pill" data-day="2" onclick="selectDay(2)">D2 1/7(四)</button>
@@ -867,14 +962,13 @@
     <div id="dayContent"></div>
   </main>
 
-  <!-- ==================== TAB 2: 地圖路線 (PLAN 1 DAILY ROUTES + MY MAPS) ==================== -->
+  <!-- ==================== TAB 2: 地圖路線 ==================== -->
   <section id="tab-map" class="view-panel">
     <div class="day-heading-row">
-      <h2 class="day-heading">每日行程路線地圖 & 即時定位</h2>
+      <h2 class="day-heading">每日路線地圖 & 即時定位</h2>
       <a class="ghost-link-btn" href="https://www.google.com/maps/d/viewer?mid=1HcDDAYQuFKKwGEXb9e6_xMgk_LtGJ8Q" target="_blank" rel="noopener">開我的地圖App ↗</a>
     </div>
 
-    <!-- Day / Mode Strip for Map -->
     <div class="map-day-strip" id="mapDayStrip">
       <button class="map-day-chip" data-mday="d1" onclick="selectMapRoute('d1')">D1 臨空城</button>
       <button class="map-day-chip" data-mday="d2" onclick="selectMapRoute('d2')">D2 金閣嵐山</button>
@@ -885,28 +979,22 @@
       <button class="map-day-chip" id="chipSingleSpot" data-mday="single" style="display:none;" onclick="selectMapRoute('single')">📍 單點Google圖</button>
     </div>
 
-    <!-- Sub-version switcher when viewing D3 or D4 -->
     <div id="mapSubModeWrap" style="display:none;"></div>
 
-    <!-- GPS Current Position Control -->
     <div class="gps-bar">
       <div style="min-width:0;flex:1;">
-        <div style="font-weight:800;font-size:0.86rem;color:#182F49;">📍 我的當下位置（藍點＆最近點距離）</div>
-        <div id="gpsStatus" style="font-size:0.75rem;color:#64748B;">點擊右側「定位藍點」可將你的即時位置標示於下方路線圖</div>
+        <div style="font-weight:800;font-size:0.9rem;color:#182F49;">📍 我的當下位置（藍點＆最近點距離）</div>
+        <div id="gpsStatus" style="font-size:0.78rem;color:#64748B;">點擊右側「定位藍點」標示即時位置</div>
       </div>
-      <div style="display:flex;gap:6px;flex-shrink:0;">
-        <button id="btnLocateMe" class="btn-sm accent" onclick="locateUser(true)">📍 定位藍點</button>
-      </div>
+      <button id="btnLocateMe" class="btn-sm accent" onclick="locateUser(true)">📍 定位藍點</button>
     </div>
 
-    <!-- Nearest Spots Output when GPS active -->
-    <div id="nearestBox" class="highlight-box" style="display:none;"></div>
+    <div id="nearestBox" style="display:none;margin-bottom:10px;"></div>
 
-    <!-- Interactive Daily Route Map (Plan 1: Hybrid Online Street Tiles + Offline Geo Canvas) -->
     <div id="routeMapContainer" class="interactive-map-shell">
       <div class="map-topbar">
-        <span id="routeMapTitle">D3 我的宇治深度一日遊（9 站順向連線）</span>
-        <button id="btnScopeToggle" class="btn-sm" style="padding:2px 9px;min-height:26px;font-size:0.72rem;background:#264261;color:#FFF;border-color:#3B5B82;" onclick="toggleRouteScope()">🌏 顯示含大阪全線</button>
+        <span id="routeMapTitle">D3 我的宇治深度一日遊</span>
+        <button id="btnScopeToggle" class="btn-sm" style="padding:3px 10px;min-height:28px;font-size:0.75rem;background:#264261;color:#FFF;border-color:#3B5B82;" onclick="toggleRouteScope()">🌏 顯示含大阪全線</button>
       </div>
       <div id="routeViewport" class="route-viewport" aria-label="互動式每日行程路線地圖">
         <div id="offlineGridLayer" class="offline-grid-layer"></div>
@@ -917,7 +1005,7 @@
         <div class="map-controls">
           <button class="map-ctrl-btn" title="放大" onclick="zoomRouteMap(1)">＋</button>
           <button class="map-ctrl-btn" title="縮小" onclick="zoomRouteMap(-1)">－</button>
-          <button class="map-ctrl-btn" title="重置路線視野" style="font-size:0.72rem;" onclick="fitCurrentRoute()">全覽</button>
+          <button class="map-ctrl-btn" title="重置路線視野" style="font-size:12px;" onclick="fitCurrentRoute()">全覽</button>
         </div>
         <div id="mapScalePill" class="map-scale-pill">比例尺 --</div>
         <div id="mapAttrib" class="map-attrib">© OpenStreetMap｜離線向量保底</div>
@@ -925,11 +1013,10 @@
       <div id="stopInspector" class="stop-inspector"></div>
     </div>
 
-    <!-- Google Embed Container (for 51處 Google My Maps OR Single-Spot Google Preview) -->
     <div id="googleEmbedWrap" class="map-frame-wrap" style="display:none;">
-      <div style="padding:8px 12px;background:#182F49;color:#FAF7F2;font-size:0.78rem;font-weight:700;display:flex;justify-content:space-between;align-items:center;">
+      <div style="padding:8px 12px;background:#182F49;color:#FAF7F2;font-size:0.8rem;font-weight:700;display:flex;justify-content:space-between;align-items:center;">
         <span id="googleEmbedCaption">Google 我的地圖：大阪吃吃喝喝（51 處總覽）</span>
-        <span style="font-size:0.72rem;color:#CBD5E1;">需網路載入</span>
+        <span style="font-size:0.74rem;color:#CBD5E1;">需網路載入</span>
       </div>
       <iframe
         id="googleMapIframe"
@@ -941,27 +1028,29 @@
       ></iframe>
     </div>
 
-    <!-- Multi-stop Walking Link & Daily Segment Cards -->
     <div id="routeSegmentsContainer"></div>
   </section>
 
-  <!-- ==================== TAB 3: 口袋名單 (51處) ==================== -->
+  <!-- ==================== TAB 3: 口袋名單 (51處 - 收折清爽版) ==================== -->
   <section id="tab-pocket" class="view-panel">
     <div class="day-heading-row">
-      <h2 class="day-heading">大阪吃吃喝喝・口袋名單 (51處)</h2>
-      <button class="ghost-link-btn" onclick="sortPocketByDistance()">📍 依離我最近排序</button>
+      <h2 class="day-heading">口袋名單 (51處)</h2>
+      <div class="top-action-group">
+        <button class="fold-all-btn" onclick="toggleAllFolds('tab-pocket')">展開/收合</button>
+        <button class="ghost-link-btn" onclick="sortPocketByDistance()">📍 離我最近</button>
+      </div>
     </div>
 
     <input
       type="search"
       id="pocketSearch"
       class="search-input"
-      placeholder="搜尋店名、景點或備註（例：握壽司、抹茶、十日戎、鰻魚）..."
+      placeholder="搜尋店名、景點或備註（例：握壽司、抹茶、十日戎）..."
       oninput="renderPocketList()"
     />
 
     <div class="cat-strip" id="pocketCats"></div>
-    <div id="pocketCountInfo" style="font-size:0.78rem;color:#64748B;margin-bottom:8px;font-weight:700;"></div>
+    <div id="pocketCountInfo" style="font-size:0.8rem;color:#64748B;margin-bottom:8px;font-weight:700;"></div>
     <div id="pocketListContainer"></div>
   </section>
 
@@ -976,59 +1065,58 @@
       <button id="subBtnSaisen" class="mode-btn" onclick="setDriverSubTab('saisen')">⛩️ 參拜步驟 & 賽錢吉凶</button>
     </div>
 
-    <!-- Sub-panel A: Japanese Phrase Cards & Emergency Contacts -->
     <div id="driverSubPanel">
-      <div class="highlight-box warn">
-        <h3 class="box-title">📞 隨團領隊與緊急聯絡電話（離線速查）</h3>
-        <div style="font-size:0.84rem;color:#334155;display:grid;gap:5px;">
+      <details class="section-fold warn">
+        <summary>
+          <span>📞 隨團領隊與緊急聯絡電話（點擊展開）</span>
+          <span class="fold-arrow">▾</span>
+        </summary>
+        <div class="section-fold-body" style="display:grid;gap:6px;">
           <div><strong>領隊 黃景麟（日本漫遊）：</strong><a href="tel:+819076354504" style="color:#B5411D;font-weight:800;text-decoration:underline;">+81-90-7635-4504</a></div>
           <div><strong>領隊 黃景麟（台灣手機）：</strong><a href="tel:0978758170" style="color:#182F49;font-weight:800;text-decoration:underline;">0978-758-170</a></div>
-          <div><strong>桃機送機人員 小蕭：</strong><a href="tel:0928251747" style="color:#182F49;font-weight:800;text-decoration:underline;">0928-251-747</a>（1/6 03:35 一航泰越捷3號櫃台）</div>
-          <div><strong>心齋橋 GRAND HOTEL 櫃台：</strong><a href="tel:+81662135800" style="color:#182F49;font-weight:800;text-decoration:underline;">+81-6-6213-5800</a></div>
-          <div><strong>國際救援海外急難專線：</strong><a href="tel:+886225636292" style="color:#182F49;font-weight:800;text-decoration:underline;">+886-2-2563-6292</a></div>
+          <div><strong>桃機送機 小蕭：</strong><a href="tel:0928251747" style="color:#182F49;font-weight:800;text-decoration:underline;">0928-251-747</a>（1/6 03:35 一航泰越捷3號櫃台）</div>
+          <div><strong>心齋橋 GRAND HOTEL：</strong><a href="tel:+81662135800" style="color:#182F49;font-weight:800;text-decoration:underline;">+81-6-6213-5800</a></div>
+          <div><strong>海外急難專線：</strong><a href="tel:+886225636292" style="color:#182F49;font-weight:800;text-decoration:underline;">+886-2-2563-6292</a></div>
         </div>
-      </div>
+      </details>
 
-      <div style="font-size:0.78rem;color:#64748B;font-weight:700;margin-bottom:8px;">👇 點擊任一卡片可全螢幕放大給司機或店員看：</div>
+      <div style="font-size:0.82rem;color:#64748B;font-weight:700;margin:8px 0;">👇 點擊任一卡片可全螢幕放大給司機或店員看：</div>
       <div id="driverCardsContainer"></div>
     </div>
 
-    <!-- Sub-panel B: Shrine Worship Steps & Saisen Coin Luck Guide -->
     <div id="saisenSubPanel" style="display:none;"></div>
   </section>
 
   <!-- ==================== TAB 5: 退稅換匯 & 清單 ==================== -->
   <section id="tab-tools" class="view-panel">
-    <h2 class="day-heading" style="margin-bottom:12px;">算錢換匯・2026.11退稅新制・離線安裝</h2>
+    <h2 class="day-heading" style="margin-bottom:11px;">即時匯率換算 & 2026.11 退稅試算</h2>
 
-    <!-- PWA Offline Install Guide -->
-    <div class="highlight-box">
-      <h3 class="box-title">📲 手機「無網路離線使用」設定小撇步</h3>
-      <div style="font-size:0.81rem;color:#1E293B;display:grid;gap:4px;">
-        <div>• <strong>iPhone (Safari)：</strong>打開 GitHub 網址後，點下方「<strong>分享 ⬆️</strong>」→「<strong>加入主畫面</strong>」。</div>
-        <div>• <strong>Android (Chrome)：</strong>點右上角「<strong>⋮</strong>」→「<strong>加到主畫面 / 安裝應用程式</strong>」。</div>
-        <div id="swCacheStatus" style="color:#3B6E4C;font-weight:800;margin-top:2px;">• 狀態：本頁資料已全部內嵌，隨時支援離線瀏覽！</div>
+    <!-- Live FX Status Bar (Auto-synced on load & online event) -->
+    <div class="fx-live-bar">
+      <div style="min-width:0;flex:1;">
+        <div id="fxLiveBadge" style="font-weight:900;color:#1E462D;">🟢 正在自動同步最新日圓即時匯率...</div>
+        <div id="fxLiveTime" style="font-size:0.76rem;color:#475569;margin-top:2px;">有網路自動更新；無網路自動沿用最新快取匯率</div>
       </div>
+      <button type="button" class="btn-sm matcha" onclick="syncLiveFxRate(true)">🔄 同步匯率</button>
     </div>
 
     <!-- Currency Converter -->
     <div class="card">
-      <h3 class="card-title">💴 離線日幣 ⇄ 台幣即時換算</h3>
-      <p class="card-desc" style="margin-bottom:10px;">匯率自動記憶於手機，無網路隨時換算</p>
-      <div class="calc-grid">
+      <h3 class="card-title">💴 日幣 ⇄ 台幣即時換算</h3>
+      <div class="calc-grid" style="margin-top:8px;">
         <div>
           <label class="field-label" for="jpyInput">日圓金額 (JPY ¥)</label>
           <input id="jpyInput" type="number" inputmode="decimal" class="field-input" value="5000" oninput="convertFromJpy()" />
         </div>
         <div>
           <label class="field-label" for="twdInput">折合台幣 (TWD NT$)</label>
-          <input id="twdInput" type="number" inputmode="decimal" class="field-input" value="1075" oninput="convertFromTwd()" />
+          <input id="twdInput" type="number" inputmode="decimal" class="field-input" value="1017" oninput="convertFromTwd()" />
         </div>
       </div>
-      <div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-        <label style="font-size:0.78rem;font-weight:700;color:#475569;">
-          自訂匯率 (1 JPY = TWD)：
-          <input id="fxRateInput" type="number" step="0.001" class="field-input" style="width:92px;display:inline-block;padding:5px 8px;margin-left:4px;" value="0.215" oninput="updateFxRate()" />
+      <div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <label style="font-size:0.82rem;font-weight:800;color:#475569;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span>匯率 (1 JPY = TWD)：</span>
+          <input id="fxRateInput" type="number" step="0.0001" class="field-input" style="width:105px;padding:6px 9px;" value="0.2034" oninput="updateFxRateManual()" />
         </label>
         <div style="display:flex;gap:5px;flex-wrap:wrap;">
           <button class="btn-sm" onclick="quickJpy(1000)">¥1,000</button>
@@ -1038,31 +1126,23 @@
       </div>
     </div>
 
-    <!-- 2026/11 New Japan Tax-Free System & Calculator -->
-    <div class="highlight-box warn">
-      <h3 class="box-title">🧾 2026/11 日本退稅新制：「先付後退」必讀提醒</h3>
-      <div style="font-size:0.82rem;color:#334155;display:grid;gap:6px;">
-        <div><strong>1. 市區先付含稅全額：</strong>結帳時出示護照登錄免稅，但現場須<strong>先付含稅價</strong>，出境當天在關西機場（KIX）過海關確認後才退回消費稅。</div>
-        <div><strong>2. 三大放寬：</strong>一般品＋消耗品合併未稅滿 <strong>¥5,000</strong>（10% 稅率含稅滿 ¥5,500）即可；取消消耗品 50 萬上限；<strong>取消防拆密封袋</strong>。</div>
-        <div style="color:#B91C1C;font-weight:800;">⚠️ 最重要鐵律：1/10 回程務必在「航空公司櫃台托運行李前」先完成機場海關退稅確認！（建議 08:30–09:00 抵達關西機場）</div>
-      </div>
-    </div>
-
+    <!-- Tax-Free + Coupon Refund Calculator -->
     <div class="card">
       <h3 class="card-title">🧮 退稅新制 ＋ 優惠券 實付試算機</h3>
-      <div class="calc-grid" style="margin-top:8px;">
+      <p class="card-desc" style="font-size:0.8rem;margin-bottom:8px;">自動連動上方即時匯率，算出店內先付與機場退稅後實付</p>
+      <div class="calc-grid">
         <div>
           <label class="field-label" for="taxGrossInput">店內標示含稅總額 (JPY)</label>
           <input id="taxGrossInput" type="number" inputmode="numeric" class="field-input" value="11000" oninput="calcTaxRefund()" />
         </div>
         <div>
           <label class="field-label" for="taxRateSelect">消費稅率 / 優惠券折扣</label>
-          <div style="display:flex;gap:6px;">
-            <select id="taxRateSelect" class="field-input" onchange="calcTaxRefund()">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <select id="taxRateSelect" class="field-input" style="flex:1;min-width:120px;" onchange="calcTaxRefund()">
               <option value="0.10">10% 一般/藥妝</option>
               <option value="0.08">8% 食品外帶</option>
             </select>
-            <select id="couponSelect" class="field-input" onchange="calcTaxRefund()">
+            <select id="couponSelect" class="field-input" style="flex:1;min-width:105px;" onchange="calcTaxRefund()">
               <option value="0">無折扣</option>
               <option value="0.03">3% OFF</option>
               <option value="0.05">5% OFF</option>
@@ -1075,12 +1155,43 @@
       <div id="taxCalcOutput" class="result-banner"></div>
     </div>
 
-    <!-- Pre-departure Checklist -->
-    <div class="day-heading-row" style="margin-top:16px;">
-      <h3 class="day-heading" style="font-size:1rem;">✅ 出發與機場退稅檢核清單</h3>
-      <button class="btn-sm" onclick="resetChecklist('prep')">重設勾選</button>
-    </div>
-    <div id="prepChecklistContainer"></div>
+    <!-- Collapsible Reference Sections on Tools Tab -->
+    <details class="section-fold warn">
+      <summary>
+        <span>🧾 2026/11 日本退稅新制「先付後退」規則必讀</span>
+        <span class="fold-arrow">▾</span>
+      </summary>
+      <div class="section-fold-body" style="display:grid;gap:6px;">
+        <div><strong>1. 市區先付含稅全額：</strong>結帳出示護照登錄免稅，現場須<strong>先付含稅價</strong>，出境當天於關西機場（KIX）過海關確認後才退回消費稅。</div>
+        <div><strong>2. 三大放寬：</strong>一般品＋消耗品合併未稅滿 <strong>¥5,000</strong>（10% 稅率含稅滿 ¥5,500）即可；取消 50 萬上限；<strong>取消防拆密封袋</strong>。</div>
+        <div style="color:#B91C1C;font-weight:800;">⚠️ 最重要鐵律：1/10 回程務必在「托運行李前」先完成機場海關退稅確認！（建議 08:30–09:00 抵達關西機場）</div>
+      </div>
+    </details>
+
+    <details class="section-fold green">
+      <summary>
+        <span>📲 手機「無網路離線開啟」安裝教學</span>
+        <span class="fold-arrow">▾</span>
+      </summary>
+      <div class="section-fold-body" style="display:grid;gap:5px;">
+        <div>• <strong>iPhone (Safari)：</strong>打開 GitHub 網址 → 點下方「<strong>分享 ⬆️</strong>」→「<strong>加入主畫面</strong>」。</div>
+        <div>• <strong>Android (Chrome)：</strong>點右上角「<strong>⋮</strong>」→「<strong>加到主畫面 / 安裝應用程式</strong>」。</div>
+        <div id="swCacheStatus" style="color:#2B5B3B;font-weight:800;">• 狀態：本頁資料已全部內嵌，隨時支援離線瀏覽！</div>
+      </div>
+    </details>
+
+    <details class="section-fold white" open>
+      <summary>
+        <span>✅ 出發與機場退稅檢核清單</span>
+        <span class="fold-arrow">▾</span>
+      </summary>
+      <div class="section-fold-body">
+        <div style="display:flex;justify-content:flex-end;margin-bottom:6px;">
+          <button class="btn-sm" onclick="resetChecklist('prep')">重設勾選</button>
+        </div>
+        <div id="prepChecklistContainer"></div>
+      </div>
+    </details>
   </section>
 
   <!-- Fullscreen Modal for Japanese Cards -->
@@ -1097,7 +1208,7 @@
   <div id="saisenModal" class="modal-backdrop" onclick="closeSaisenModal()">
     <div class="modal-box scrollable" onclick="event.stopPropagation()">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
-        <h3 style="margin:0;font-size:1.03rem;font-weight:900;color:#182F49;">⛩️ 神社參拜步驟 & 賽錢吉凶速查</h3>
+        <h3 style="margin:0;font-size:1.03rem;font-weight:900;color:#182F49;">⛩️ 神社參拜步驟 & 賽錢吉凶</h3>
         <button class="btn-sm" onclick="closeSaisenModal()">✕ 關閉</button>
       </div>
       <div id="saisenModalBody"></div>
@@ -1132,19 +1243,23 @@
 
 <script>
   // ===================== STATE & STORAGE =====================
-  const STORAGE_KEY = 'osaka_uji_kyoto_2027_v2';
+  const STORAGE_KEY = 'osaka_uji_kyoto_2027_v5';
   let state = {
     currentTab: 'itinerary',
     currentDay: 3,
-    d3Mode: 'mine',       // 'mine' | 'michiu-classic' | 'michiu-light'
-    d4Mode: 'mine',       // 'mine' | 'michiu-classic' | 'michiu-light'
-    ujiLunch: 'matcha',   // 'matcha' | 'kiku'
-    mapRouteKey: 'd3',    // 'd1' | 'd2' | 'd3' | 'd4' | 'd5' | 'mymaps' | 'single'
-    focusLocalOnly: true, // On D3/D4, zoom into Uji/Kyoto stops so walking pins are spread out
+    d3Mode: 'mine',
+    d4Mode: 'mine',
+    ujiLunch: 'matcha',
+    mapRouteKey: 'd3',
+    focusLocalOnly: true,
     selectedStopIdx: 0,
     pocketCat: 'all',
     sortByDist: false,
-    fxRate: 0.215,
+    fontScale: 100,       // 90% ~ 150%
+    fxRate: 0.2034,
+    fxUpdatedAt: '',
+    fxSource: '預設參考',
+    fxManual: false,
     checks: {},
     favPins: {},
     userPos: null,
@@ -1153,7 +1268,7 @@
   };
 
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('osaka_uji_kyoto_2027_v2') || '{}');
     state = Object.assign({}, state, saved, { userPos: null, singleSpot: null });
   } catch (e) {}
 
@@ -1164,11 +1279,76 @@
         d3Mode: state.d3Mode,
         d4Mode: state.d4Mode,
         ujiLunch: state.ujiLunch,
+        fontScale: state.fontScale,
         fxRate: state.fxRate,
+        fxUpdatedAt: state.fxUpdatedAt,
+        fxSource: state.fxSource,
+        fxManual: state.fxManual,
         checks: state.checks,
         favPins: state.favPins
       }));
     } catch (e) {}
+  }
+
+  // ===================== FONT SCALE SLIDER (90% ~ 150%) =====================
+  function setFontScale(pct) {
+    const clean = Math.max(90, Math.min(150, Number(pct) || 100));
+    state.fontScale = clean;
+    const basePx = 17 * (clean / 100);
+    document.documentElement.style.fontSize = basePx.toFixed(2) + 'px';
+    const slider = document.getElementById('fontScaleSlider');
+    const label = document.getElementById('fontScaleLabel');
+    if (slider && Number(slider.value) !== clean) slider.value = clean;
+    if (label) label.textContent = clean + '%';
+    saveState();
+  }
+
+  // ===================== SMART AUTO-HIDE HEADER ON SCROLL =====================
+  (function setupSmartHeader() {
+    let lastY = window.scrollY || 0;
+    let ticking = false;
+    window.addEventListener('scroll', () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        const curY = window.scrollY || 0;
+        const header = document.getElementById('topHeader');
+        if (header) {
+          if (curY <= 48 || curY < lastY - 7) {
+            header.classList.remove('header-hidden');
+          } else if (curY > lastY + 9 && curY > 88) {
+            header.classList.add('header-hidden');
+          }
+        }
+        lastY = curY;
+        ticking = false;
+      });
+    }, { passive: true });
+  })();
+
+  // ===================== EXPAND / COLLAPSE ALL HELPER =====================
+  function toggleAllFolds(containerId) {
+    const root = document.getElementById(containerId);
+    if (!root) return;
+    const folds = Array.from(root.querySelectorAll('details'));
+    if (!folds.length) return;
+    const anyClosed = folds.some(d => !d.open);
+    folds.forEach(d => { d.open = anyClosed; });
+  }
+
+  function stopFoldHtml(timeBadgeClass, timeText, titleText, bodyHtml, extraClass) {
+    return `
+      <details class="stop-fold ${extraClass || ''}">
+        <summary>
+          <div class="stop-sum-left">
+            <span class="time-badge ${timeBadgeClass || ''}">${timeText}</span>
+            <span class="stop-sum-title">${titleText}</span>
+          </div>
+          <span class="fold-arrow">▾</span>
+        </summary>
+        <div class="stop-fold-body">${bodyHtml}</div>
+      </details>
+    `;
   }
 
   // ===================== ALL 51 GOOGLE MY MAPS PINS =====================
@@ -1245,13 +1425,13 @@
     itohjr: { name: '伊藤久右衛門 JR宇治站前店', lat: 34.89021, lng: 135.80079 }
   };
 
-  // ===================== DAILY ROUTES DATA (FOR MAP PLAN 1) =====================
+  // ===================== DAILY ROUTES DATA =====================
   function getRouteDefinition(routeKey) {
     const hotel = { name: '心齋橋 GRAND HOTEL', short: '飯店', lat: 34.67159, lng: 135.50512 };
 
     if (routeKey === 'd1') {
       return {
-        title: 'D1（1/06 三）關西機場 → 臨空城 Outlet → 心齋橋飯店',
+        title: 'D1（1/06 三）關西機場 → 臨空城 → 心齋橋飯店',
         color: '#0284C7',
         hasLocalScope: false,
         stops: [
@@ -1278,7 +1458,7 @@
           { num: 1, name: '心齋橋 GRAND HOTEL', short: '心齋橋飯店', time: '早上出發', lat: hotel.lat, lng: hotel.lng, desc: '飯店早餐後搭團體遊覽車前往京都。', mode: 'driving' },
           { num: 2, name: '金閣寺（鹿苑寺）', short: '金閣寺', time: '上午', lat: 35.03937, lng: 135.72924, desc: '09:00–17:00｜世界文化遺產三層金色舍利殿與鏡湖池。', mode: 'driving' },
           { num: 3, name: '嵐山渡月橋・商店街', short: '嵐山渡月橋', time: '中午～下午', lat: 35.01288, lng: 135.67777, desc: '嵐山午餐自理，漫步渡月橋與竹林小徑，下午順訪免稅店。', mode: 'driving' },
-          { num: 4, name: '心齋橋 GRAND HOTEL', short: '回心齋橋', time: '晚上', lat: hotel.lat, lng: hotel.lng, desc: '返回心齋橋晚餐，早點休息準備明早 06:10 衝宇治！', mode: 'walking' }
+          { num: 4, name: '心齋橋 GRAND HOTEL', short: '回心齋橋', time: '晚上', lat: hotel.lat, lng: hotel.lng, desc: '返回心齋橋晚餐，準備明早 06:10 衝宇治！', mode: 'walking' }
         ],
         legs: [
           { from: 0, to: 1, badge: '🚌 團體巴士 77分', detail: '名神高速前往京都北區金閣寺（約 59.7 km）' },
@@ -1314,7 +1494,7 @@
       }
       if (state.d3Mode === 'michiu-light') {
         return {
-          title: 'D3【米球輕旅版】飯店 ↔ 宇治平等院半日悠閒來回',
+          title: 'D3【米球輕旅版】飯店 ↔ 宇治平等院半日來回',
           color: '#3B6E4C',
           hasLocalScope: true,
           localIndices: [1, 2],
@@ -1330,7 +1510,6 @@
         };
       }
 
-      // Default: My Uji Full Day Plan
       const isMatcha = state.ujiLunch === 'matcha';
       const lunchStop = isMatcha
         ? { num: 5, name: '拉麵 田中九商店（中餐A：抹茶系列）', short: '田中九拉麵', time: '11:00 中餐', lat: UJI_NOTE_SPOTS.tanakakyu.lat, lng: UJI_NOTE_SPOTS.tanakakyu.lng, desc: '必點抹茶拉麵、抹茶餃子、章魚燒（週五營業 10:30–17:30）。', mode: 'walking' }
@@ -1342,7 +1521,7 @@
         hasLocalScope: true,
         localIndices: [1, 2, 3, 4, 5, 6, 7, 8],
         multiWalkIndices: [1, 2, 3, 4, 5, 6, 7, 8],
-        multiWalkLabel: '🚶 一鍵在 Google Maps 開啟「宇治全區 8 站步行串聯路線」',
+        multiWalkLabel: '🚶 一鍵開啟 Google Maps「宇治全區 8 站步行串聯路線」',
         stops: [
           { num: 1, name: '心齋橋 GRAND HOTEL', short: '心齋橋飯店', time: '06:10 出發', lat: hotel.lat, lng: hotel.lng, desc: '06:10 走長堀橋搭京阪線(¥680) 或 06:15 走心齋橋搭JR線(¥1,270)，保證 08:00 到宇治！', mode: 'transit' },
           { num: 2, name: 'JR 宇治駅（或京阪宇治駅）', short: '宇治駅', time: '07:50–08:00', lat: 34.89045, lng: 135.80095, desc: '保證 8 點前抵達！沿紅線經辻利本店、紫式部像、表參道晨間散步。', mode: 'walking' },
@@ -1357,7 +1536,7 @@
         legs: [
           { from: 0, to: 1, badge: '🚆 早班電車 75分・¥680起', detail: '京阪線：長堀橋(K16)→北浜(KH02)往出町柳→中書島換3號月台宇治線｜JR線：心齋橋→新大阪(JR新快速)→京都換JR奈良線' },
           { from: 1, to: 2, badge: '🚶 表參道散步 12分', detail: 'JR宇治站 → 辻利本店外觀 → 紫式部像・宇治橋頭 → 平等院正門排 08:45 開門' },
-          { from: 2, to: 3, badge: '🚶 步行 9分', detail: '鳳凰堂內部參觀完（或憑內部券再入場）前往中村藤吉本店抽號碼牌' },
+          { from: 2, to: 3, badge: '🚶 步行 9分', detail: '鳳凰堂內部參觀完前往中村藤吉本店抽號碼牌' },
           { from: 3, to: 4, badge: '🚶 步行 7分', detail: `前往 ${lunchStop.short} 享用午餐` },
           { from: 4, to: 7, badge: '🚶 東岸神社散策 20分', detail: '中之島 → 朝霧橋 → 宇治十帖 → 宇治下神社(回頭兔) → 宇治上神社(桐原水)' },
           { from: 7, to: 8, badge: '🚶 過宇治橋 15分', detail: '經宇治橋返回伊藤久右衛門 JR 站前店採買，搭 JR 或京阪回心齋橋' }
@@ -1368,7 +1547,7 @@
     if (routeKey === 'd4') {
       if (state.d4Mode === 'michiu-classic') {
         return {
-          title: 'D4【米球經典版】姬路城 → 新世界通天閣 → 今宮戎十日戎',
+          title: 'D4【米球經典版】姬路城 → 通天閣 → 今宮戎十日戎',
           color: '#182F49',
           hasLocalScope: false,
           stops: [
@@ -1406,14 +1585,13 @@
         };
       }
 
-      // Default: Updated D4 Morning Kiyomizu -> Yasaka/Gion -> Afternoon Fushimi Inari -> Evening Toka Ebisu
       return {
-        title: 'D4（1/09 六）早：清水寺・八坂祇園 ➔ 午：伏見稻荷 ➔ 晚：十日戎',
+        title: 'D4（1/09 六）早：清水八坂祇園 ➔ 午：伏見稻荷 ➔ 晚：十日戎',
         color: '#D65A31',
         hasLocalScope: true,
         localIndices: [1, 2, 3, 4, 5, 6, 7],
         multiWalkIndices: [2, 3, 4, 5, 6],
-        multiWalkLabel: '🚶 一鍵在 Google Maps 開啟「清水寺→GOKAGO→二年坂→高台寺→八坂→花見小路 下坡步行串聯」',
+        multiWalkLabel: '🚶 一鍵開啟 Google Maps「清水寺→GOKAGO→二年坂→高台寺→八坂→花見小路 下坡步行路線」',
         stops: [
           { num: 1, name: '心齋橋 GRAND HOTEL', short: '心齋橋飯店', time: '07:15 出發', lat: hotel.lat, lng: hotel.lng, desc: '長堀橋(K16)7號口搭堺筋線至北浜 → 京阪特急至七条換準急/普通1站至清水五条 (¥680)。', mode: 'transit' },
           { num: 2, name: '清水五条駅 → 五條坂', short: '清水五条', time: '08:15 到站', lat: 34.99605, lng: 135.76850, desc: '【省力推薦】4號出口搭計程車5分鐘直達五條坂/茶碗坂口 (約¥900)；或沿五條坂步行20分上山。', mode: 'walking' },
@@ -1435,7 +1613,6 @@
       };
     }
 
-    // D5
     return {
       title: 'D5（1/10 日）心齋橋飯店 → 關西機場海關退稅 → 返台',
       color: '#C8431F',
@@ -1450,7 +1627,7 @@
     };
   }
 
-  // ===================== CHECKLIST DATA =====================
+  // ===================== CHECKLISTS & CARDS DATA =====================
   const UJI_CHECKS = [
     { id: 'u1', title: '08:00 前抵達宇治車站', sub: '06:10–06:15 從心齋橋飯店出發，預留轉乘緩衝' },
     { id: 'u2', title: '平等院 08:45 開門入場（10元硬幣鳳凰堂、觀音堂）', sub: '09:10 於庭園內排隊登記「鳳凰堂內部拜觀」首波場次' },
@@ -1471,7 +1648,6 @@
     { id: 'p6', title: '【1/10 回程機場鐵律】托運行李前，先去海關櫃台完成退稅確認！', sub: '2026/11 先付後退新制，建議 08:30–09:00 抵達關西機場' }
   ];
 
-  // ===================== DRIVER / STAFF JAPANESE CARDS =====================
   const DRIVER_CARDS = [
     {
       tag: '🏨 回住宿飯店（給計程車司機看）',
@@ -1514,9 +1690,8 @@
       btn.classList.toggle('active', btn.dataset.tab === tabId);
     });
     document.getElementById('dayStrip').style.display = (tabId === 'itinerary') ? 'flex' : 'none';
-    if (tabId === 'map') {
-      requestAnimationFrame(() => renderMapTab());
-    }
+    document.getElementById('topHeader').classList.remove('header-hidden');
+    if (tabId === 'map') requestAnimationFrame(() => renderMapTab());
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -1539,13 +1714,11 @@
   }
 
   function navUrl(lat, lng, mode) {
-    const m = mode || 'transit';
-    return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=${m}`;
+    return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=${mode || 'transit'}`;
   }
 
   function legNavUrl(s1, s2, mode) {
-    const m = mode || 'transit';
-    return `https://www.google.com/maps/dir/?api=1&origin=${s1.lat},${s1.lng}&destination=${s2.lat},${s2.lng}&travelmode=${m}`;
+    return `https://www.google.com/maps/dir/?api=1&origin=${s1.lat},${s1.lng}&destination=${s2.lat},${s2.lng}&travelmode=${mode || 'transit'}`;
   }
 
   function multiWalkUrl(stops, indices) {
@@ -1564,92 +1737,81 @@
     switchTab('map');
   }
 
-  // ===================== RENDER ITINERARY (D1 - D5) =====================
+  function dayHeaderBarHtml(title, dayNum) {
+    return `
+      <div class="day-heading-row">
+        <h2 class="day-heading">${title}</h2>
+        <div class="top-action-group">
+          <button type="button" class="fold-all-btn" onclick="toggleAllFolds('dayContent')">展開/收合</button>
+          <button type="button" class="ghost-link-btn" onclick="jumpToDayMap(${dayNum})">看地圖 →</button>
+        </div>
+      </div>
+    `;
+  }
+
+  // ===================== RENDER ITINERARY (COLLAPSIBLE: TIME + PLACE TITLE) =====================
   function renderDayContent() {
     const box = document.getElementById('dayContent');
     const d = state.currentDay;
 
     if (d === 1) {
-      box.innerHTML = `
-        <div class="day-heading-row">
-          <h2 class="day-heading">Day 1（01/06 三）：抵達關西・臨空城 Outlet</h2>
-          <button class="ghost-link-btn" onclick="jumpToDayMap(1)">看這天地圖 →</button>
-        </div>
-        <div class="summary-card">
-          <div class="summary-row"><span class="summary-label">🌡️ 天氣與體感</span><span class="summary-val">約 4~10°C ／ 海濱 Outlet 風大偏冷</span></div>
-          <div class="summary-row"><span class="summary-label">🧥 怎麼穿</span><span class="summary-val">防風厚外套 ＋ 保暖內搭（機上與室內好穿脫）</span></div>
-          <div class="summary-row"><span class="summary-label">👟 預估步數</span><span class="summary-val">約 9,000–14,500 步（輕鬆逛街）</span></div>
-        </div>
-
-        <div class="highlight-box warn">
-          <h3 class="box-title">✈️ 已套用最新更新航班（VZ566 提早出發）</h3>
-          <div style="font-size:0.83rem;color:#334155;">
-            • <strong>集合時間：</strong>2027/01/06 (三) <strong>凌晨 03:35</strong>（台灣時間）<br/>
-            • <strong>集合地點：</strong>桃園國際機場 第一航廈 泰越捷航空 3 號團體櫃台（送機小蕭 0928-251-747）
+      box.innerHTML =
+        dayHeaderBarHtml('Day 1（01/06 三）：抵達關西・臨空城', 1) +
+        `
+        <details class="section-fold">
+          <summary><span>🌡️ 4~10°C ｜ 👟 約 9,000–14,500 步（穿搭與集合提醒）</span><span class="fold-arrow">▾</span></summary>
+          <div class="section-fold-body">
+            <div class="summary-row"><span class="summary-label">✈️ 集合時間</span><span class="summary-val"><strong>1/06(三) 凌晨 03:35</strong> 桃機一航 泰越捷 3號櫃台（小蕭 0928-251-747）</span></div>
+            <div class="summary-row"><span class="summary-label">🧥 怎麼穿</span><span class="summary-val">海濱 Outlet 風大偏冷，穿防風厚外套＋保暖好穿脫內搭</span></div>
           </div>
-        </div>
-
-        <div class="card">
-          <div class="timeline-top"><span class="time-badge critical">06:05 → 09:30</span><span class="tag blue">團體航班 VZ566</span></div>
-          <h3 class="card-title">桃園機場 (TPE) → 大阪關西國際機場 (KIX)</h3>
-          <p class="card-desc">09:30 抵達關西機場，配合領隊黃景麟辦理入境與領取行李。</p>
-        </div>
-
-        <div class="card">
-          <div class="timeline-top"><span class="time-badge">上午～下午</span><span class="tag peach">營業 10:00–20:00</span></div>
-          <h3 class="card-title">臨空城 Rinku Premium Outlets（午餐自理）</h3>
-          <p class="card-desc">西日本最大規模海濱 Outlet。<strong>抵達先持護照至服務中心兌換外國旅客優惠券</strong>；消費未稅滿 ¥5,000 辦免稅（2026/11 新制先付含稅價）。</p>
-        </div>
-
-        <div class="card">
-          <div class="timeline-top"><span class="time-badge">傍晚・晚上</span><span class="tag green">連住 4 晚</span></div>
-          <h3 class="card-title">入住心齋橋 GRAND HOTEL ＋ 周邊美食探索</h3>
-          <p class="card-desc">東心齋橋 2-4-4。隔壁就是 <strong>24H AEON 超市 (#7)</strong> 與 <strong>買酒商店 (#9)</strong>；晚餐可逛道頓堀或吃飯店旁 <strong>鰻師玄斎 (#19)</strong>、<strong>牛舌 YOSHIJI (#2)</strong>、宵夜 <strong>活蝦握壽司 Sakae Sushi (#4)</strong>。</p>
+        </details>
+        ` +
+        stopFoldHtml('critical', '06:05–09:30', '桃園機場 (TPE) → 關西機場 (KIX)', `
+          <p class="card-desc">泰越捷航空 <strong>VZ566</strong>（已更新提早航班），09:30 抵達關西機場第一航廈，配合領隊黃景麟入境領行李。</p>
+        `) +
+        stopFoldHtml('', '上午～下午', '臨空城 Rinku Premium Outlets', `
+          <p class="card-desc">營業 10:00–20:00（午餐自理）。<strong>抵達先持護照至服務中心兌換外國旅客優惠券</strong>；未稅滿 ¥5,000 可辦免稅（2026/11 新制先付含稅價）。</p>
+        `) +
+        stopFoldHtml('matcha', '傍晚・晚上', '入住心齋橋 GRAND HOTEL ＋ 周邊覓食', `
+          <p class="card-desc">東心齋橋 2-4-4（連住 4 晚）。隔壁即 <strong>24H AEON 超市 (#7)</strong> 與 <strong>買酒商店 (#9)</strong>；晚餐推薦道頓堀、<strong>鰻師玄斎 (#19)</strong>、<strong>牛舌 YOSHIJI (#2)</strong> 或宵夜 <strong>活蝦握壽司 Sakae Sushi (#4)</strong>。</p>
           <div class="card-actions">
             <button class="btn-sm primary" onclick="jumpToDayMap(1)">看 D1 路線圖</button>
             <button class="btn-sm" onclick="switchTab('pocket')">看心齋橋口袋美食</button>
           </div>
-        </div>
-      `;
+        `);
       return;
     }
 
     if (d === 2) {
-      box.innerHTML = `
-        <div class="day-heading-row">
-          <h2 class="day-heading">Day 2（01/07 四）：金閣寺・嵐山渡月橋</h2>
-          <button class="ghost-link-btn" onclick="jumpToDayMap(2)">看這天地圖 →</button>
-        </div>
-        <div class="summary-card">
-          <div class="summary-row"><span class="summary-label">🌡️ 天氣與體感</span><span class="summary-val">約 2~9°C ／ 京都盆地與嵐山河谷比大阪冷約 2°C</span></div>
-          <div class="summary-row"><span class="summary-label">🧥 怎麼穿</span><span class="summary-val">保暖大衣 ＋ 圍巾、手套（遊覽車暖氣強，內層勿過厚）</span></div>
-          <div class="summary-row"><span class="summary-label">👟 預估步數</span><span class="summary-val">約 10,500–16,000 步（團體巴士接駁・中等）</span></div>
-        </div>
-
-        <div class="card">
-          <div class="timeline-top"><span class="time-badge">早上</span><span class="tag blue">團體遊覽車</span></div>
-          <h3 class="card-title">飯店內用早餐 → 專車前往京都</h3>
-          <p class="card-desc">今晚回大阪記得先在隔壁 24H AEON 超市買好明早（Day 3 06:10 出門衝宇治）的早餐飯糰與熱飲；<strong>超商找零記得把 5円、50円、115円 (100+10+5) 留起來明後天神社參拜用！</strong></p>
-        </div>
-
-        <div class="card">
-          <div class="timeline-top"><span class="time-badge">上午</span><span class="tag green">世界文化遺產</span></div>
-          <h3 class="card-title">金閣寺（鹿苑寺）</h3>
+      box.innerHTML =
+        dayHeaderBarHtml('Day 2（01/07 四）：金閣寺・嵐山渡月橋', 2) +
+        `
+        <details class="section-fold">
+          <summary><span>🌡️ 2~9°C ｜ 👟 約 10,500–16,000 步（穿搭與零錢提醒）</span><span class="fold-arrow">▾</span></summary>
+          <div class="section-fold-body">
+            <div class="summary-row"><span class="summary-label">🧥 怎麼穿</span><span class="summary-val">京都與嵐山河谷比大阪冷約 2°C，備妥大衣、圍巾、手套</span></div>
+            <div class="summary-row"><span class="summary-label">🪙 零錢準備</span><span class="summary-val"><strong>超商找零記得把 5円、50円、115円 (100+10+5) 留起來明後天神社參拜用！</strong></span></div>
+          </div>
+        </details>
+        ` +
+        stopFoldHtml('', '早上', '飯店早餐 → 團體專車前往京都', `
+          <p class="card-desc">今晚回大阪記得先在隔壁 24H AEON 超市買好明早（Day 3 06:10 出門衝宇治）的早餐飯糰與熱飲。</p>
+        `) +
+        stopFoldHtml('matcha', '上午', '世界遺產 金閣寺（鹿苑寺）', `
           <p class="card-desc">開放 09:00–17:00。三層金色舍利殿倒映鏡湖池，冬季若遇降雪可見夢幻「雪金閣」。</p>
           <div class="card-actions">
             <button class="btn-sm" onclick="openSaisenModal()">⛩️ 參拜步驟 & 賽錢速查</button>
           </div>
-        </div>
-
-        <div class="card">
-          <div class="timeline-top"><span class="time-badge">中午～下午</span><span class="tag peach">嵐山午餐自理</span></div>
-          <h3 class="card-title">嵐山渡月橋・竹林小徑散策 → 免稅店</h3>
-          <p class="card-desc">橫跨大堰川的古樸渡月橋，順逛嵐山商店街吃湯豆腐或抹茶甜點，下午經免稅店後返回心齋橋。</p>
+        `) +
+        stopFoldHtml('', '中午～下午', '嵐山渡月橋・竹林小徑（午餐自理）', `
+          <p class="card-desc">橫跨大堰川的古樸渡月橋，順逛嵐山商店街吃湯豆腐或抹茶甜點。</p>
+        `) +
+        stopFoldHtml('', '傍晚・晚上', '免稅店採購 → 返回大阪心齋橋', `
+          <p class="card-desc">回心齋橋晚餐，早點休息設好明早 05:40 鬧鐘準備衝宇治！</p>
           <div class="card-actions">
             <button class="btn-sm primary" onclick="jumpToDayMap(2)">看 D2 路線圖</button>
           </div>
-        </div>
-      `;
+        `);
       return;
     }
 
@@ -1657,64 +1819,61 @@
     if (d === 4) { renderDay4(box); return; }
 
     if (d === 5) {
-      box.innerHTML = `
-        <div class="day-heading-row">
-          <h2 class="day-heading">Day 5（01/10 日）：關西機場退稅・平安返台</h2>
-          <button class="ghost-link-btn" onclick="jumpToDayMap(5)">看這天地圖 →</button>
-        </div>
-        <div class="summary-card">
-          <div class="summary-row"><span class="summary-label">✈️ 回程班機</span><span class="summary-val">泰越捷 VZ567｜12:00 KIX 起飛 → 14:15 抵達桃園 TPE</span></div>
-          <div class="summary-row"><span class="summary-label">⏰ 抵機場建議</span><span class="summary-val">08:30–09:00 前抵達關西國際機場第一航廈</span></div>
-          <div class="summary-row"><span class="summary-label">👟 預估步數</span><span class="summary-val">約 4,500–7,500 步（輕鬆回程）</span></div>
-        </div>
-
-        <div class="highlight-box warn">
-          <h3 class="box-title">🚨 2026/11 退稅新制：關西機場出境 3 步驟</h3>
-          <div style="font-size:0.84rem;color:#334155;display:grid;gap:6px;">
-            <div><strong>STEP 1【托運行李前！】</strong>先帶護照與免稅商品至出境大廳<strong>稅關（海關）KIOSK 機台／櫃台</strong>刷護照完成出境退稅確認（若被抽檢須出示實物，先托運寄走就無法退稅！）。</div>
-            <div><strong>STEP 2【辦理登機托運】</strong>海關確認通過後，再去泰越捷櫃台托運行李（<strong>行動電源與備用鋰電池必放隨身包包</strong>）。</div>
-            <div><strong>STEP 3【領取退稅款 & 登機】</strong>完成退稅入帳／領款，逛免稅店後 12:00 搭機返台。</div>
+      box.innerHTML =
+        dayHeaderBarHtml('Day 5（01/10 日）：機場退稅・平安返台', 5) +
+        `
+        <details class="section-fold warn" open>
+          <summary><span>🚨 必看：關西機場「托運前先過海關退稅」3 步驟</span><span class="fold-arrow">▾</span></summary>
+          <div class="section-fold-body" style="display:grid;gap:6px;">
+            <div><strong>STEP 1【托運行李前！】</strong>先帶護照與免稅品至出境大廳<strong>稅關（海關）KIOSK 機台／櫃台</strong>刷護照確認（若先托運寄走將無法退稅！）。</div>
+            <div><strong>STEP 2【辦理登機托運】</strong>海關確認通過後再去泰越捷櫃台托運（<strong>行動電源與鋰電池必放隨身包</strong>）。</div>
+            <div><strong>STEP 3【領退稅款 & 登機】</strong>完成退稅入帳／領款，逛機場免稅店。</div>
           </div>
-        </div>
-      `;
+        </details>
+        ` +
+        stopFoldHtml('', '07:30 出發', '飯店早餐 & 退房檢查 → 前往關西機場', `
+          <p class="card-desc">建議 08:30–09:00 前抵達關西國際機場第一航廈，預留新制退稅時間。</p>
+        `) +
+        stopFoldHtml('critical', '12:00–14:15', '泰越捷 VZ567：關西 (KIX) → 桃園 (TPE)', `
+          <p class="card-desc">機上享用空中美廚午餐，14:15 平安返抵桃園機場！</p>
+        `);
     }
   }
 
-  // ===================== DAY 3: UJI + TRANSIT INFO + MICHIU PLANS =====================
+  // ===================== DAY 3 (COLLAPSIBLE) =====================
   function setD3Mode(m) {
     state.d3Mode = m;
     saveState();
     renderDayContent();
-    if (state.currentTab === 'map') {
-      fitCurrentRoute();
-      renderMapTab();
-    }
+    if (state.currentTab === 'map') { fitCurrentRoute(); renderMapTab(); }
   }
 
-  function setUjiLunch(choice) {
+  function setUjiLunch(choice, keepOpen) {
     state.ujiLunch = choice;
     saveState();
     renderDayContent();
+    if (keepOpen) {
+      const el = document.getElementById('ujiLunchFold');
+      if (el) el.open = true;
+    }
     if (state.currentTab === 'map') renderMapTab();
   }
 
   function renderDay3(box) {
     const m = state.d3Mode;
-    let html = `
-      <div class="day-heading-row">
-        <h2 class="day-heading">Day 3（01/08 五）：全日自由活動・宇治專場</h2>
-        <button class="ghost-link-btn" onclick="jumpToDayMap(3)">看這天地圖 →</button>
+    let html =
+      dayHeaderBarHtml('Day 3（01/08 五）：宇治自由行', 3) +
+      `
+      <div class="mode-switcher" role="tablist">
+        <button class="mode-btn ${m === 'mine' ? 'active matcha' : ''}" onclick="setD3Mode('mine')">🍵 我的宇治一日</button>
+        <button class="mode-btn ${m === 'michiu-classic' ? 'active michiu' : ''}" onclick="setD3Mode('michiu-classic')">📌 米球經典</button>
+        <button class="mode-btn ${m === 'michiu-light' ? 'active michiu' : ''}" onclick="setD3Mode('michiu-light')">🌿 米球輕旅</button>
       </div>
-
-      <div class="mode-switcher" role="tablist" aria-label="Day 3 路線版本切換">
-        <button class="mode-btn ${m === 'mine' ? 'active matcha' : ''}" onclick="setD3Mode('mine')">🍵 我的宇治深度一日</button>
-        <button class="mode-btn ${m === 'michiu-classic' ? 'active michiu' : ''}" onclick="setD3Mode('michiu-classic')">📌 米球行程(經典)</button>
-        <button class="mode-btn ${m === 'michiu-light' ? 'active michiu' : ''}" onclick="setD3Mode('michiu-light')">🌿 米球行程(輕旅)</button>
-      </div>
-    `;
+      `;
 
     if (m === 'mine') {
       const isMatcha = state.ujiLunch === 'matcha';
+      const lunchTitle = isMatcha ? '中餐 2 選 1：田中九抹茶拉麵（可切換）' : '中餐 2 選 1：とり菊蕎麥麵（可切換）';
       const checksHtml = UJI_CHECKS.map(c => {
         const done = !!state.checks[c.id];
         return `
@@ -1729,289 +1888,266 @@
       }).join('');
 
       html += `
-        <div class="summary-card">
-          <div class="summary-row"><span class="summary-label">🎯 今日核心</span><span class="summary-val">保證 08:00 到宇治站 ＋ 09:10 搶鳳凰堂內部 ＋ 午餐二選一</span></div>
-          <div class="summary-row"><span class="summary-label">🌡️ 宇治體感</span><span class="summary-val">清晨出門 1~3°C、白天約 8°C（宇治川橋上風大，必備手套圍巾）</span></div>
-          <div class="summary-row"><span class="summary-label">👟 預估步數</span><span class="summary-val">約 10,000–13,500 步（全平地河岸散步・可刷 ICOCA / Suica）</span></div>
-        </div>
+        <details class="section-fold">
+          <summary><span>🌡️ 1~8°C ｜ 👟 10,000–13,500 步（穿搭與今日重點）</span><span class="fold-arrow">▾</span></summary>
+          <div class="section-fold-body">
+            <div class="summary-row"><span class="summary-label">🎯 核心目標</span><span class="summary-val">保證 08:00 到宇治站 ＋ 09:10 搶鳳凰堂內部券 ＋ 午餐二選一</span></div>
+            <div class="summary-row"><span class="summary-label">🧥 宇治穿搭</span><span class="summary-val">清晨出門僅 1~3°C、宇治川橋上風冷，必戴手套、圍巾、暖暖包</span></div>
+          </div>
+        </details>
 
-        <!-- Detailed Offline Transit Guide for Day 3 -->
-        <div class="highlight-box transit-guide">
-          <h3 class="box-title">🚆 Day 3 離線乘車防呆資訊（保證 08:00 抵達宇治站）</h3>
-          <div class="transit-leg">
-            <strong style="color:#3B6E4C;">🟢 去程方案 A【最省錢・推薦】京阪電車（¥680｜約 75 分）</strong><br/>
-            1. <strong>06:10</strong> 飯店出門左轉步行 5 分 → 進地鐵 <strong>長堀橋駅 (K16)「7號出口」</strong><br/>
-            2. 搭 <strong>堺筋線</strong>（往天神橋筋六丁目／北千里）坐 2 站 (4分・¥190) → <strong>北浜駅 (K14)</strong><br/>
-            3. 走地下連通道 (約4分) 轉乘 <strong>京阪本線 北浜駅 (KH02)</strong>（認明月台：<strong>往 出町柳</strong> 方向），搭 <strong>06:31 準急</strong> 或 <strong>06:45 急行／特急</strong> → 約 07:25 到 <strong>中書島駅 (KH28)</strong><br/>
-            4. 走天橋／地下道至 <strong>3 號月台</strong> 換 <strong>京阪宇治線</strong>（往 <strong>宇治</strong>，終點站不會坐過頭，15分・京阪段 ¥490）→ <strong>07:45–07:55 抵達京阪宇治駅 (KH77)</strong>！
+        <details class="section-fold transit">
+          <summary><span>🚆 早班車保證 08:00 到宇治：離線乘車防呆攻略</span><span class="fold-arrow">▾</span></summary>
+          <div class="section-fold-body">
+            <div class="transit-leg">
+              <strong style="color:#3B6E4C;">🟢 方案 A【最省錢推薦】京阪電車（¥680｜約 75 分）</strong><br/>
+              1. <strong>06:10</strong> 飯店步行 5 分 → 進 <strong>長堀橋駅 (K16) 7號出口</strong><br/>
+              2. 搭 <strong>堺筋線</strong>（往北千里）2 站 → <strong>北浜駅 (K14/KH02)</strong><br/>
+              3. 轉 <strong>京阪本線</strong>（往 <strong>出町柳</strong>），搭 <strong>06:31 準急</strong> 或 <strong>06:45 急行/特急</strong> → <strong>中書島駅 (KH28)</strong><br/>
+              4. 換 <strong>3 號月台 京阪宇治線</strong>（終點宇治・15分）→ <strong>07:45–07:55 抵京阪宇治駅</strong>！
+            </div>
+            <div class="transit-leg">
+              <strong style="color:#182F49;">🔵 方案 B【直抵 JR 宇治站】JR 新快速（¥1,270｜約 75 分）</strong><br/>
+              1. <strong>06:15</strong> 飯店步行 8 分 → <strong>心斎橋駅 (M19)</strong> 御堂筋線 13 分至 <strong>新大阪駅</strong><br/>
+              2. 轉 <strong>JR 京都線 新快速</strong>（06:37 或 06:55 發，24分）至 <strong>JR 京都駅</strong><br/>
+              3. 換 <strong>8~10 號月台 JR 奈良線</strong> → <strong>07:42–07:55 抵 JR 宇治駅</strong>！
+            </div>
+            <div class="transit-leg">
+              <strong style="color:#7C3E1D;">🌆 傍晚回程大阪</strong><br/>
+              • JR宇治 → 京都駅換 JR新快速回新大阪/梅田轉御堂筋線。<br/>
+              • 京阪宇治 → 中書島同月台換京阪特急回北浜轉堺筋線 (¥680)。
+            </div>
           </div>
-          <div class="transit-leg">
-            <strong style="color:#182F49;">🔵 去程方案 B【直達 JR 宇治站・中村藤吉側】JR 新快速（¥1,270｜約 75 分）</strong><br/>
-            1. <strong>06:15</strong> 飯店出門步行 8 分 → 進地鐵 <strong>心斎橋駅 (M19)</strong> 搭 <strong>御堂筋線</strong>（往新大阪／箕面萱野，13分・¥290）→ <strong>新大阪駅 (M13)</strong>（比大阪梅田站好轉乘不迷路！）<br/>
-            2. 轉乘 <strong>JR 京都線「新快速」</strong>（往京都／野洲／米原，如 06:37 或 06:55 發車，24分）→ <strong>JR 京都駅</strong><br/>
-            3. 換至 <strong>8～10 號月台</strong> 搭 <strong>JR 奈良線</strong>（往奈良／城陽，快速17分／普通28分，JR段共 ¥980）→ <strong>07:42–07:55 抵達 JR 宇治駅</strong>！
-          </div>
-          <div class="transit-leg">
-            <strong style="color:#7C3E1D;">🌆 傍晚回程大阪（雙路線皆可）</strong><br/>
-            • <strong>從伊藤久右衛門 JR站前店離開：</strong>JR宇治 → JR奈良線快速(17分)至京都駅 → JR新快速(24分)至新大阪/大阪梅田 → 御堂筋線回心齋橋。<br/>
-            • <strong>從京阪宇治離開（¥680）：</strong>京阪宇治線(15分)至中書島 → <strong>同月台對面換京阪「特急」</strong>(往淀屋橋・39分)至北浜 → 堺筋線(4分)回長堀橋。
-          </div>
+        </details>
+      ` +
+      stopFoldHtml('critical', '06:10–08:00', '心齋橋飯店出發 → 宇治車站', `
+        <p class="card-desc">06:10 走長堀橋搭京阪線（¥680）或 06:15 走心齋橋搭 JR 新快速（¥1,270），07:50–08:00 準時抵達宇治站！</p>
+        <div class="card-actions">
+          <button class="btn-sm" onclick="openModal(3)">電車確認日文卡</button>
         </div>
-
-        <div class="card">
-          <div class="timeline-top"><span class="time-badge critical">07:50 – 08:40</span><span class="tag green">早朝空景散步</span></div>
-          <h3 class="card-title">抵達宇治車站 → 表參道晨間漫步</h3>
-          <p class="card-desc">依附圖紅線：由 <strong>JR 宇治站 → 先看中村藤吉本店位置 → 辻利宇治本店 → 紫式部像 → 平等院表參道</strong>，08:35 到平等院門口排頭香。</p>
+      `) +
+      stopFoldHtml('', '08:00–08:40', '宇治表參道・紫式部像晨間散步', `
+        <p class="card-desc">由 JR 宇治站 → 先看中村藤吉本店位置 → 辻利宇治本店外觀 → 紫式部像 → 平等院表參道，08:35 到平等院排頭香拍空景。</p>
+      `) +
+      stopFoldHtml('critical', '08:45 / 09:10', '平等院・鳳凰堂內部拜觀（必搶首場）', `
+        <p class="card-desc">
+          • <strong>08:45</strong> 買門票（¥700）進庭園先拍 10 元硬幣鳳凰堂倒影與觀音堂。<br/>
+          • <strong>09:10【關鍵】</strong>庭園內受付處現場登記「鳳凰堂內部拜觀」（¥300，不可預約、每場 35 人），搶 09:30 或 09:50 場次！<br/>
+          • <em>持鳳凰堂內部拜觀券若中途出園抽牌，可憑券再入場。</em>
+        </p>
+        <div class="card-actions">
+          <button class="btn-sm primary" onclick="jumpToDayMap(3)">路線圖定位</button>
+          <button class="btn-sm" onclick="openModal(1)">鳳凰堂日文卡</button>
+          <button class="btn-sm" onclick="openSaisenModal()">⛩️ 參拜步驟 & 賽錢速查</button>
         </div>
-
-        <div class="card">
-          <div class="timeline-top"><span class="time-badge critical">08:45 入園 / 09:10 搶票</span><span class="tag peach">必進鳳凰堂內部</span></div>
-          <h3 class="card-title">世界遺產 平等院（10元硬幣鳳凰堂・觀音堂・內部拜觀）</h3>
-          <p class="card-desc">
-            • <strong>08:45</strong> 買庭園＋鳳翔館門票（大人 ¥700）進場先拍池中鳳凰堂倒影與觀音堂。<br/>
-            • <strong>09:10【關鍵】</strong>至庭園內「鳳凰堂內部拜觀受付處」現場登記（¥300，<strong>不可預約、每場限 35 人</strong>），搶 <strong>09:30 首場</strong> 或 <strong>09:50 第二場</strong> 入內參拜國寶阿彌陀如來坐像！<br/>
-            • <em>註：持「鳳凰堂內部拜觀券」若中途出園抽號碼牌，可憑券於入口再入場！</em>
-          </p>
-          <div class="card-actions">
-            <button class="btn-sm primary" onclick="jumpToDayMap(3)">在路線圖查看</button>
-            <button class="btn-sm" onclick="openModal(1)">鳳凰堂日文詢問卡</button>
-            <button class="btn-sm" onclick="openSaisenModal()">⛩️ 參拜步驟 & 賽錢速查</button>
-          </div>
+      `) +
+      stopFoldHtml('matcha', '10:00 前後', '中村藤吉本店（抽內用號碼牌）', `
+        <p class="card-desc">營業 10:00–17:30。進店內機台抽整理券，必點：<strong>本店限定竹筒抹茶芭菲、抹茶蕎麥麵</strong>。</p>
+        <div class="card-actions">
+          <a class="btn-sm primary" href="${navUrl(UJI_NOTE_SPOTS.nakamura.lat, UJI_NOTE_SPOTS.nakamura.lng, 'walking')}" target="_blank" rel="noopener">步行導航 ↗</a>
+          <button class="btn-sm" onclick="openModal(2)">整理券日文卡</button>
         </div>
-
-        <div class="card">
-          <div class="timeline-top"><span class="time-badge matcha">10:00 前後</span><span class="tag peach">🔥 現場抽號碼牌</span></div>
-          <h3 class="card-title">中村藤吉本店（宇治本店）抽號碼牌</h3>
-          <p class="card-desc">營業 10:00–17:30。進店內機台抽取內用整理券，必點：<strong>本店限定竹筒抹茶芭菲、抹茶蕎麥麵</strong>。</p>
-          <div class="card-actions">
-            <a class="btn-sm primary" href="${navUrl(UJI_NOTE_SPOTS.nakamura.lat, UJI_NOTE_SPOTS.nakamura.lng, 'walking')}" target="_blank" rel="noopener">步行導航 ↗</a>
-            <button class="btn-sm" onclick="openModal(2)">整理券日文卡</button>
+      `) +
+      `
+      <details id="ujiLunchFold" class="stop-fold matcha-border">
+        <summary>
+          <div class="stop-sum-left">
+            <span class="time-badge matcha">11:00 中餐</span>
+            <span class="stop-sum-title">${lunchTitle}</span>
           </div>
-        </div>
-
-        <!-- Interactive Lunch 2-Choose-1 -->
-        <div class="lunch-chooser">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <span style="font-weight:900;color:#1E3A2F;font-size:0.94rem;">🍽️ 11:00–12:30 宇治中餐 2 選 1（連動更新路線圖）</span>
-            <span class="tag green">互動切換</span>
-          </div>
+          <span class="fold-arrow">▾</span>
+        </summary>
+        <div class="stop-fold-body">
           <div class="lunch-tabs">
-            <button class="lunch-tab ${isMatcha ? 'active' : ''}" onclick="setUjiLunch('matcha')">🍵 方案 A：抹茶系列<br/><span style="font-size:0.72rem;font-weight:600;">田中九商店＋中村藤吉</span></button>
-            <button class="lunch-tab ${!isMatcha ? 'active' : ''}" onclick="setUjiLunch('kiku')">🍜 方案 B：菊（とり菊）<br/><span style="font-size:0.72rem;font-weight:600;">只開五六日・在地食堂</span></button>
+            <button type="button" class="lunch-tab ${isMatcha ? 'active' : ''}" onclick="setUjiLunch('matcha', true)">🍵 A. 抹茶系列<br/><span style="font-size:0.75rem;font-weight:600;">田中九商店＋中村藤吉</span></button>
+            <button type="button" class="lunch-tab ${!isMatcha ? 'active' : ''}" onclick="setUjiLunch('kiku', true)">🍜 B. 菊（とり菊）<br/><span style="font-size:0.75rem;font-weight:600;">只開五六日 10:30–14:00</span></button>
           </div>
-
           ${isMatcha ? `
-            <div style="background:#FFFFFF;border-radius:11px;padding:12px;border:1px solid #CBE0D1;">
-              <div class="timeline-top"><span class="time-badge matcha">11:00 中餐 A</span><span class="tag peach">週五營業 10:30–17:30</span></div>
-              <h4 class="card-title">拉麵 田中九商店（平等院表參道）</h4>
-              <p class="card-desc">必點：<strong>🔥 抹茶拉麵、抹茶餃子、章魚燒</strong>（19 席，11:00 入座免久排，吃完鹹食接續中村藤吉竹筒芭菲甜點！）。</p>
-              <div class="card-actions">
-                <a class="btn-sm matcha" href="${navUrl(UJI_NOTE_SPOTS.tanakakyu.lat, UJI_NOTE_SPOTS.tanakakyu.lng, 'walking')}" target="_blank" rel="noopener">Google 步行導航 ↗</a>
-              </div>
+            <p class="card-desc"><strong>拉麵 田中九商店（平等院表參道）</strong>｜週五營業 10:30–17:30。<br/>必點：<strong>🔥 抹茶拉麵、抹茶餃子、章魚燒</strong>（19 席，11:00 入座免久排）。</p>
+            <div class="card-actions">
+              <a class="btn-sm matcha" href="${navUrl(UJI_NOTE_SPOTS.tanakakyu.lat, UJI_NOTE_SPOTS.tanakakyu.lng, 'walking')}" target="_blank" rel="noopener">田中九步行導航 ↗</a>
             </div>
           ` : `
-            <div style="background:#FFFFFF;border-radius:11px;padding:12px;border:1px solid #CBE0D1;">
-              <div class="timeline-top"><span class="time-badge critical">10:45–11:30 中餐 B</span><span class="tag peach">⚠️ 只開五六日 10:30–14:00</span></div>
-              <h4 class="card-title">とり菊（Torikiku Soba 蕎麥麵食堂）</h4>
-              <p class="card-desc">1/08 (五) 營業！宇治蓮華 95（平等院西側）。在地人私藏<strong>茶蕎麥麵與日式定食</strong>，因 <strong>14:00 打烊</strong>，建議 11:00 優先入座，把中村藤吉留到下午茶！</p>
-              <div class="card-actions">
-                <a class="btn-sm accent" href="${navUrl(UJI_NOTE_SPOTS.torikiku.lat, UJI_NOTE_SPOTS.torikiku.lng, 'walking')}" target="_blank" rel="noopener">Google 步行導航 ↗</a>
-              </div>
+            <p class="card-desc"><strong>とり菊（Torikiku Soba 蕎麥麵食堂）</strong>｜1/08(五) 有開！宇治蓮華 95。<br/>在地人私房<strong>茶蕎麥麵與日式定食</strong>，<strong>⚠️ 14:00 就打烊</strong>，請於 11:00 優先入座！</p>
+            <div class="card-actions">
+              <a class="btn-sm accent" href="${navUrl(UJI_NOTE_SPOTS.torikiku.lat, UJI_NOTE_SPOTS.torikiku.lng, 'walking')}" target="_blank" rel="noopener">とり菊步行導航 ↗</a>
             </div>
           `}
         </div>
-
-        <div class="card">
-          <div class="timeline-top"><span class="time-badge">13:00 – 15:30</span><span class="tag green">宇治川東岸散策</span></div>
-          <h3 class="card-title">宇治橋 → 朝霧橋 → 宇治十帖 → 宇治下神社 → 宇治上神社</h3>
-          <p class="card-desc">
-            過朱紅<strong>朝霧橋</strong>抵東岸：拍<strong>宇治十帖之像</strong> → <strong>宇治神社（回頭兔籤）</strong> → 世界遺產<strong>宇治上神社（兔子籤、桐原水）</strong>。
-          </p>
-          <div class="card-actions">
-            <button class="btn-sm accent" onclick="openSaisenModal()">⛩️ 賽錢吉凶速查（推薦 115円 / 5円）</button>
-            <a class="btn-sm" href="${navUrl(34.891937, 135.8113055, 'walking')}" target="_blank" rel="noopener">宇治上神社導航 ↗</a>
+      </details>
+      ` +
+      stopFoldHtml('', '13:00–14:15', '朝霧橋 → 宇治十帖 → 宇治神社（回頭兔籤）', `
+        <p class="card-desc">由宇治公園中之島跨朱紅<strong>朝霧橋</strong>抵東岸，拍<strong>宇治十帖之像</strong>，參拜<strong>宇治神社（下神社）</strong>抽人氣回頭兔籤。</p>
+        <div class="card-actions">
+          <button class="btn-sm accent" onclick="openSaisenModal()">⛩️ 參拜步驟 & 賽錢速查</button>
+        </div>
+      `) +
+      stopFoldHtml('', '14:15–15:30', '世界遺產 宇治上神社（兔子籤・桐原水）', `
+        <p class="card-desc">日本現存最古老神社本殿，抽兔子籤並參觀宇治七名水唯一現存湧水「桐原水」。</p>
+        <div class="card-actions">
+          <button class="btn-sm accent" onclick="openSaisenModal()">⛩️ 參拜步驟 & 賽錢速查</button>
+          <a class="btn-sm primary" href="${navUrl(34.891937, 135.8113055, 'walking')}" target="_blank" rel="noopener">步行導航 ↗</a>
+        </div>
+      `) +
+      stopFoldHtml('matcha', '15:30–17:00', '伊藤久右衛門 JR宇治站前店 → 回大阪', `
+        <p class="card-desc">營業 10:00–18:00（內用 L.O. 17:30），JR 宇治站南口步行 1 分鐘。採買宇治茶伴手禮後搭車回大阪心齋橋。</p>
+        <div class="card-actions">
+          <a class="btn-sm primary" href="${navUrl(UJI_NOTE_SPOTS.itohjr.lat, UJI_NOTE_SPOTS.itohjr.lng, 'walking')}" target="_blank" rel="noopener">JR站前店導航 ↗</a>
+        </div>
+      `) +
+      `
+        <details class="section-fold green" style="margin-top:12px;">
+          <summary><span>📝 宇治備忘錄 8 項打卡清單（點擊展開勾選）</span><span class="fold-arrow">▾</span></summary>
+          <div class="section-fold-body">
+            <div style="display:flex;justify-content:flex-end;margin-bottom:6px;">
+              <button class="btn-sm" onclick="resetChecklist('uji')">重設勾選</button>
+            </div>
+            ${checksHtml}
           </div>
-        </div>
-
-        <div class="card">
-          <div class="timeline-top"><span class="time-badge matcha">15:30 – 17:00</span><span class="tag blue">營業 10:00–18:00</span></div>
-          <h3 class="card-title">伊藤久右衛門 JR 宇治站前店 → 搭車回大阪心齋橋</h3>
-          <p class="card-desc">JR 宇治站南口步行 1 分鐘（內用 L.O. 17:30），採買抹茶伴手禮後輕鬆搭車返大阪。</p>
-        </div>
-
-        <div class="day-heading-row" style="margin-top:16px;">
-          <h3 class="day-heading" style="font-size:1rem;">📝 你的「宇治備忘錄」打卡清單（離線記憶）</h3>
-          <button class="btn-sm" onclick="resetChecklist('uji')">重設</button>
-        </div>
-        ${checksHtml}
+        </details>
       `;
     } else if (m === 'michiu-classic') {
       html += `
-        <div class="highlight-box michiu-note">
-          <h3 class="box-title">📌 【米球行程】Day 3 經典版：宇治・東山・祇園・京都塔</h3>
-          <div style="font-size:0.83rem;color:#334155;">
-            收錄自參考網址 1 團友路線｜共 7 段移動｜預估車資約 <strong>¥2,200</strong>｜預估總步數 <strong>15,200–20,900 步</strong>
-          </div>
-        </div>
-        <div class="card"><div class="timeline-top"><span class="time-badge">第 ① 段</span><span class="tag blue">1時14分・¥680</span></div><h3 class="card-title">大阪格蘭多飯店 → 宇治（平等院）</h3><p class="card-desc">長堀橋堺筋線 → 北濱轉京阪特急 → 中書島轉京阪宇治線。</p></div>
-        <div class="card"><div class="timeline-top"><span class="time-badge">第 ② 段</span><span class="tag blue">1時04分・¥470</span></div><h3 class="card-title">平等院 → 清水寺</h3><p class="card-desc">JR 奈良線至東福寺 → 轉搭京都市巴士 202 至清水道。</p></div>
-        <div class="card"><div class="timeline-top"><span class="time-badge">第 ③～⑤ 段</span><span class="tag green">東山古街步行</span></div><h3 class="card-title">清水寺 → 高台寺 (10分) → 圓山公園・八坂神社 (5分) → 花見小路 (8分)</h3><p class="card-desc">經三年坂、二年坂、寧寧之道一路散步至祇園花見小路。</p></div>
-        <div class="card"><div class="timeline-top"><span class="time-badge">第 ⑥～⑦ 段</span><span class="tag peach">¥230 + ¥820</span></div><h3 class="card-title">花見小路 → 京都塔 → JR 新快速回大阪飯店</h3><p class="card-desc">東山安井搭巴士 206 至烏丸七條 → 京都站搭 JR 新快速 (¥580) 至大阪轉御堂筋線 (¥240) 至心齋橋。</p></div>
-      `;
+        <details class="section-fold transit">
+          <summary><span>📌 米球 D3 經典版總覽（車資 ¥2,200｜1.5~2萬步）</span><span class="fold-arrow">▾</span></summary>
+          <div class="section-fold-body">宇治平等院 → 清水寺 → 高台寺 → 八坂神社 → 花見小路 → 京都塔 → JR新快速回大阪。</div>
+        </details>
+      ` +
+      stopFoldHtml('', '第 ① 段', '大阪格蘭多飯店 → 宇治平等院', `<p class="card-desc">1時14分・¥680｜長堀橋堺筋線 → 北濱轉京阪特急 → 中書島轉京阪宇治線。</p>`) +
+      stopFoldHtml('', '第 ② 段', '平等院 → 清水寺', `<p class="card-desc">1時04分・¥470｜JR 奈良線至東福寺 → 轉京都市巴士 202 至清水道。</p>`) +
+      stopFoldHtml('', '第 ③～⑤ 段', '清水寺 → 高台寺 → 八坂神社 → 花見小路', `<p class="card-desc">東山古街步行串聯共約 23 分鐘（經三年坂、二年坂、寧寧之道）。</p>`) +
+      stopFoldHtml('', '第 ⑥～⑦ 段', '花見小路 → 京都塔 → JR 新快速回飯店', `<p class="card-desc">市巴士 206 至烏丸七條 (¥230) → 京都站搭 JR 新快速 (¥580)＋御堂筋線 (¥240) 回心齋橋。</p>`);
     } else {
       html += `
-        <div class="highlight-box michiu-note">
-          <h3 class="box-title">🌿 【米球行程】Day 3 輕旅版：宇治半日悠閒來回</h3>
-          <div style="font-size:0.83rem;color:#334155;">
-            僅保留宇治平等院半日遊，逛完回大阪｜來回車資 <strong>¥1,360</strong>｜預估步數 <strong>4,600–6,500 步</strong>
-          </div>
-        </div>
-        <div class="card"><div class="timeline-top"><span class="time-badge">去程 ①</span><span class="tag blue">1時14分・¥680</span></div><h3 class="card-title">大阪格蘭多飯店 → 宇治平等院</h3><p class="card-desc">長堀橋堺筋線(¥190) → 北濱京阪特急 → 中書島轉宇治線(¥490)。</p></div>
-        <div class="card"><div class="timeline-top"><span class="time-badge">回程 ②</span><span class="tag green">1時14分・¥680</span></div><h3 class="card-title">宇治平等院 → 大阪格蘭多飯店</h3><p class="card-desc">京阪宇治線 → 中書島同月台轉京阪特急 → 北濱轉堺筋線回飯店。</p></div>
-      `;
+        <details class="section-fold green">
+          <summary><span>🌿 米球 D3 輕旅版總覽（車資 ¥1,360｜4,600~6,500步）</span><span class="fold-arrow">▾</span></summary>
+          <div class="section-fold-body">僅保留宇治平等院半日悠閒遊，逛完直接回大阪心齋橋逛街休息。</div>
+        </details>
+      ` +
+      stopFoldHtml('', '去程 ①', '大阪格蘭多飯店 → 宇治平等院', `<p class="card-desc">1時14分・¥680｜長堀橋堺筋線(¥190) → 北濱京阪特急 → 中書島轉宇治線(¥490)。</p>`) +
+      stopFoldHtml('', '回程 ②', '宇治平等院 → 大阪格蘭多飯店', `<p class="card-desc">1時14分・¥680｜京阪宇治線 → 中書島同月台轉京阪特急 → 北濱轉堺筋線回飯店。</p>`);
     }
 
     box.innerHTML = html;
   }
 
-  // ===================== DAY 4: MORNING KIYOMIZU/YASAKA -> AFTERNOON FUSHIMI =====================
+  // ===================== DAY 4 (COLLAPSIBLE) =====================
   function setD4Mode(m) {
     state.d4Mode = m;
     saveState();
     renderDayContent();
-    if (state.currentTab === 'map') {
-      fitCurrentRoute();
-      renderMapTab();
-    }
+    if (state.currentTab === 'map') { fitCurrentRoute(); renderMapTab(); }
   }
 
   function renderDay4(box) {
     const m = state.d4Mode;
-    let html = `
-      <div class="day-heading-row">
-        <h2 class="day-heading">Day 4（01/09 六）：早清水八坂 ➔ 午伏見稻荷</h2>
-        <button class="ghost-link-btn" onclick="jumpToDayMap(4)">看這天地圖 →</button>
+    let html =
+      dayHeaderBarHtml('Day 4（01/09 六）：早清水 ➔ 午伏見', 4) +
+      `
+      <div class="mode-switcher" role="tablist">
+        <button class="mode-btn ${m === 'mine' ? 'active terracotta' : ''}" onclick="setD4Mode('mine')">⛩️ 早清水・午伏見</button>
+        <button class="mode-btn ${m === 'michiu-classic' ? 'active michiu' : ''}" onclick="setD4Mode('michiu-classic')">🏯 米球姬路經典</button>
+        <button class="mode-btn ${m === 'michiu-light' ? 'active michiu' : ''}" onclick="setD4Mode('michiu-light')">🌿 米球清水輕旅</button>
       </div>
-
-      <div class="mode-switcher" role="tablist" aria-label="Day 4 路線版本切換">
-        <button class="mode-btn ${m === 'mine' ? 'active terracotta' : ''}" onclick="setD4Mode('mine')">⛩️ 我的早清水・午伏見</button>
-        <button class="mode-btn ${m === 'michiu-classic' ? 'active michiu' : ''}" onclick="setD4Mode('michiu-classic')">🏯 米球行程(姬路經典)</button>
-        <button class="mode-btn ${m === 'michiu-light' ? 'active michiu' : ''}" onclick="setD4Mode('michiu-light')">🌿 米球行程(清水輕旅)</button>
-      </div>
-    `;
+      `;
 
     if (m === 'mine') {
       html += `
-        <div class="summary-card">
-          <div class="summary-row"><span class="summary-label">🎯 順向優勢</span><span class="summary-val">早起避開清水寺人潮 → 順坡下山至八坂祇園午餐 → 下午南下伏見稻荷不走回頭路！</span></div>
-          <div class="summary-row"><span class="summary-label">🌇 日落提醒</span><span class="summary-val">1月京都約 17:00 天黑，建議 <strong>14:30 前抵達伏見稻荷</strong>，光線最美最安全</span></div>
-          <div class="summary-row"><span class="summary-label">👟 預估步數</span><span class="summary-val">約 14,000–18,000 步（清水五條上山段搭計程車可省 1,500 步陡坡）</span></div>
-        </div>
+        <details class="section-fold">
+          <summary><span>🌇 14:30前抵伏見 ｜ 👟 1.4~1.8萬步（順向省力提醒）</span><span class="fold-arrow">▾</span></summary>
+          <div class="section-fold-body">
+            <div class="summary-row"><span class="summary-label">🎯 順向優勢</span><span class="summary-val">早起避開清水寺人潮 → 全程順坡下山至祇園午餐 → 下午南下伏見稻荷不走回頭路</span></div>
+            <div class="summary-row"><span class="summary-label">🌇 日落注意</span><span class="summary-val">1月京都約 17:00 天黑，請於 <strong>14:30 前抵達伏見稻荷</strong></span></div>
+          </div>
+        </details>
 
-        <!-- Detailed Offline Transit Guide for Day 4 -->
-        <div class="highlight-box transit-guide">
-          <h3 class="box-title">🚆 Day 4 三段京阪電車離線乘車防呆資訊</h3>
-          <div class="transit-trap">
-            🚨 京阪電車最常見陷阱：紅金色「特急」最快免加價，但<strong>「特急」不停【清水五条】，也不停【伏見稲荷】</strong>！請照下方三段換乘：
+        <details class="section-fold transit">
+          <summary><span>🚆 Day 4 三段京阪電車乘車防呆（⚠️ 特急跳站提醒）</span><span class="fold-arrow">▾</span></summary>
+          <div class="section-fold-body">
+            <div class="transit-trap">🚨 京阪紅金色「特急」<strong>不停【清水五条】也不停【伏見稲荷】</strong>！請照下方換乘：</div>
+            <div class="transit-leg">
+              <strong>① 07:15 飯店 → 清水五条（約 60 分・¥680）</strong><br/>
+              長堀橋(K16)7號口 → 北浜(KH02)搭京阪「特急」(往出町柳)至 <strong>七条(KH37)</strong> → <strong>同月台換準急/普通</strong> 1站至 <strong>清水五条(KH38)</strong>。出4號口建議搭計程車5分鐘上五條坂(約¥900)。
+            </div>
+            <div class="transit-leg">
+              <strong>② 14:05 祇園四条 → 伏見稲荷（約 10 分・¥220）</strong><br/>
+              祇園四条(KH39)往淀屋橋方向，<strong>務必搭「準急」或「普通」</strong>直達伏見稲荷(KH34)（千萬別上特急！）。
+            </div>
+            <div class="transit-leg">
+              <strong>③ 16:40 伏見稲荷 → 回大阪／十日戎（約 55 分・¥680~730）</strong><br/>
+              伏見稲荷搭準急/普通 2站至 <strong>丹波橋(KH30)</strong> → 同月台換「特急」直達北浜 → 轉堺筋線回長堀橋，或搭至 <strong>恵美須町(K18)3號口</strong>逛十日戎！
+            </div>
           </div>
-          <div class="transit-leg">
-            <strong>① 早上 07:15 飯店 → 清水五条（約 60 分・¥680）</strong><br/>
-            • 飯店走 5 分進 <strong>長堀橋駅 (K16) 7號出口</strong> → 堺筋線 2 站至 <strong>北浜駅 (K14/KH02)</strong><br/>
-            • 轉乘京阪本線（往 <strong>出町柳</strong>）搭「<strong>特急</strong>」(46分) 至 <strong>七条駅 (KH37)</strong> 下車 → <strong>同月台換「準急 / 普通」</strong>坐 1 站 (2分) 至 <strong>清水五条駅 (KH38)</strong>。<br/>
-            • <em>上山省力秘訣：出 4 號出口直接搭計程車 5 分鐘到茶碗坂／五條坂口（約 ¥800–1,000），或步行 20 分上山。</em>
-          </div>
-          <div class="transit-leg">
-            <strong>② 下午 14:05 祇園四条 → 伏見稲荷（約 10 分・¥220）</strong><br/>
-            • 逛完花見小路／祇園白川後，進京阪 <strong>祇園四条駅 (KH39)</strong>（往 <strong>淀屋橋・大阪</strong> 南下月台）<br/>
-            • <strong>務必搭「準急」或「普通」</strong>（約 9～11 分鐘直達 <strong>伏見稲荷駅 KH34</strong>；<strong>千萬別上特急</strong>，否則會直接衝過頭到丹波橋！）。
-          </div>
-          <div class="transit-leg">
-            <strong>③ 傍晚 16:40 伏見稲荷 → 回大阪心齋橋／十日戎（約 55 分・¥680~730）</strong><br/>
-            • <strong>伏見稲荷駅 (KH34)</strong> 搭往淀屋橋「準急／普通」坐 2 站 (4分) 至 <strong>丹波橋駅 (KH30)</strong><br/>
-            • <strong>同月台換乘京阪「特急」</strong>(41分，累了可加 ¥500 買第 6 車廂 Premium Car 指定席) 直達 <strong>北浜駅 (K14)</strong><br/>
-            • 轉 <strong>堺筋線</strong>（往天下茶屋）：坐 2 站回 <strong>長堀橋 (K16)</strong> 飯店；或坐 4 站至 <strong>恵美須町 (K18) 3號出口</strong> 逛十日戎慶典！
-          </div>
+        </details>
+      ` +
+      stopFoldHtml('', '07:15–08:25', '心齋橋飯店 → 清水五条駅 → 五條坂', `
+        <p class="card-desc">京阪電車抵清水五条後，4 號出口搭計程車 5 分鐘直達茶碗坂／五條坂口（約 ¥800–1,000，省 20 分鐘陡坡！），或步行上山。</p>
+        <div class="card-actions">
+          <button class="btn-sm" onclick="openModal(4)">五條坂計程車日文卡</button>
         </div>
-
-        <div class="card">
-          <div class="timeline-top"><span class="time-badge critical">08:30 – 10:00</span><span class="tag peach">06:00開門・門票 ¥500</span></div>
-          <h3 class="card-title">早上首站：世界遺產 清水寺（趁團客前拍空景）</h3>
-          <p class="card-desc">由五條坂抵達仁王門、三重塔、清水舞台與音羽之瀧。8 點半到場能避開 10 點後的洶湧人潮！</p>
-          <div class="card-actions">
-            <button class="btn-sm primary" onclick="jumpToDayMap(4)">看 D4 路線圖</button>
-            <button class="btn-sm" onclick="openModal(4)">五條坂計程車日文卡</button>
-            <button class="btn-sm" onclick="openSaisenModal()">⛩️ 參拜步驟 & 賽錢速查</button>
-          </div>
+      `) +
+      stopFoldHtml('critical', '08:30–10:00', '世界遺產 清水寺（早場避人潮）', `
+        <p class="card-desc">06:00 開門（門票 ¥500）。趁大團客湧入前清幽拍仁王門、清水舞台與音羽之瀧。</p>
+        <div class="card-actions">
+          <button class="btn-sm primary" onclick="jumpToDayMap(4)">看 D4 路線圖</button>
+          <button class="btn-sm" onclick="openSaisenModal()">⛩️ 參拜步驟 & 賽錢速查</button>
         </div>
-
-        <div class="card">
-          <div class="timeline-top"><span class="time-badge matcha">10:00 – 11:45</span><span class="tag green">10點開店剛好銜接</span></div>
-          <h3 class="card-title">清水坂 → 抹茶 GOKAGO (#30) → 三年坂 → 二寧坂（二年坂）</h3>
-          <p class="card-desc">10:00 走出清水寺剛好老街全數開門！全程<strong>順坡往下走</strong>最省膝蓋，必喝口袋名單 <strong>GOKAGO 現刷濃抹茶拿鐵／抹茶冰淇淋</strong>。</p>
-          <div class="card-actions">
-            <a class="btn-sm matcha" href="${navUrl(34.9956509, 135.7818524, 'walking')}" target="_blank" rel="noopener">GOKAGO 步行導航 ↗</a>
-          </div>
+      `) +
+      stopFoldHtml('matcha', '10:00–11:45', '抹茶 GOKAGO (#30) & 三年坂・二寧坂', `
+        <p class="card-desc">10:00 店鋪剛好全開！全程順坡往下走最省膝蓋，必喝口袋名單 <strong>GOKAGO 現刷濃抹茶拿鐵／冰淇淋</strong>。</p>
+        <div class="card-actions">
+          <a class="btn-sm matcha" href="${navUrl(34.9956509, 135.7818524, 'walking')}" target="_blank" rel="noopener">GOKAGO 步行導航 ↗</a>
         </div>
-
-        <div class="card">
-          <div class="timeline-top"><span class="time-badge">11:45 – 14:05</span><span class="tag">八坂・祇園午餐</span></div>
-          <h3 class="card-title">高台寺 → 圓山公園 → 八坂神社 (#24) → 花見小路 (#25) & 祇園白川 (#23)</h3>
-          <p class="card-desc">沿寧寧之道經高台寺、圓山公園穿入<strong>八坂神社本殿</strong>，出西樓門逛<strong>花見小路通</strong>與<strong>祇園白川</strong>町家溪流，並在祇園四條周邊吃午餐。</p>
-          <div class="card-actions">
-            <button class="btn-sm" onclick="openSaisenModal()">⛩️ 參拜步驟 & 賽錢速查</button>
-          </div>
+      `) +
+      stopFoldHtml('', '11:45–13:05', '高台寺・寧寧之道 → 圓山公園 → 八坂神社', `
+        <p class="card-desc">穿過石板路寧寧之道與高台寺（09:00–17:00），經圓山公園進入祇園總社<strong>八坂神社本殿 (#24)</strong>。</p>
+        <div class="card-actions">
+          <button class="btn-sm" onclick="openSaisenModal()">⛩️ 參拜步驟 & 賽錢速查</button>
         </div>
-
-        <div class="card">
-          <div class="timeline-top"><span class="time-badge critical">14:20 – 16:35</span><span class="tag peach">下午千本鳥居・24H免費</span></div>
-          <h3 class="card-title">下午主站：伏見稻荷大社・千本鳥居 (#27)</h3>
-          <p class="card-desc">從祇園四條搭京阪「準急／普通」10 分鐘即達！下午斜陽映照朱紅千本鳥居極美。<strong>體力＆日落攻略：</strong>走到「奧社奉拜所（重輕石）」或半山腰「四辻」看京都夕陽即折返，16:35 前回到表參道吃狐狸煎餅與烤麻糬。</p>
-          <div class="card-actions">
-            <a class="btn-sm accent" href="${navUrl(34.9670429, 135.7746595, 'transit')}" target="_blank" rel="noopener">伏見稻荷導航 ↗</a>
-            <button class="btn-sm" onclick="openSaisenModal()">⛩️ 參拜步驟 & 賽錢速查</button>
-          </div>
+      `) +
+      stopFoldHtml('', '13:05–14:05', '花見小路通 (#25) & 祇園白川 (#23)・午餐', `
+        <p class="card-desc">逛花見小路茶屋街與祇園白川溪流町家，於祇園四條周邊享用午餐後進京阪祇園四條站。</p>
+      `) +
+      stopFoldHtml('critical', '14:20–16:35', '伏見稻荷大社・千本鳥居 (#27)', `
+        <p class="card-desc">祇園四條搭京阪「準急／普通」10 分鐘即達（勿搭特急）。下午斜陽穿過千本鳥居極美，建議走到「奧社奉拜所」或「四辻」看夕陽即折返。</p>
+        <div class="card-actions">
+          <a class="btn-sm accent" href="${navUrl(34.9670429, 135.7746595, 'transit')}" target="_blank" rel="noopener">伏見稻荷導航 ↗</a>
+          <button class="btn-sm" onclick="openSaisenModal()">⛩️ 參拜步驟 & 賽錢速查</button>
         </div>
-
-        <div class="highlight-box warn">
-          <h3 class="box-title">🏮 1/09(六) 晚上回大阪限定彩蛋：今宮戎神社「十日戎（宵戎）」(#8)</h3>
-          <div style="font-size:0.83rem;color:#334155;">
-            回程搭到北浜轉堺筋線，直接搭到<strong>「惠美須町站 3號出口」</strong>就能逛 1/09～1/11 限定財神祭典與滿滿日本屋台夜市！逛完搭堺筋線 3 分鐘即回長堀橋飯店。
-          </div>
-          <div class="card-actions" style="border-top-color:#F0D5B5;">
-            <button class="btn-sm accent" onclick="openSaisenModal()">⛩️ 求財神賽錢吉凶（推薦 115円 最強）</button>
-          </div>
+      `) +
+      stopFoldHtml('matcha', '18:15 彩蛋', '今宮戎神社「十日戎（宵戎）」屋台夜市 (#8)', `
+        <p class="card-desc">1/09～1/11 年度財神盛典！回大阪轉堺筋線搭到<strong>「惠美須町站 3號出口」</strong>即可逛屋台夜市與求財神，結束搭堺筋線 3 分鐘回長堀橋飯店。</p>
+        <div class="card-actions">
+          <button class="btn-sm accent" onclick="openSaisenModal()">⛩️ 求財神參拜 & 賽錢（推115円）</button>
+          <a class="btn-sm primary" href="${navUrl(34.6553274, 135.5024723, 'transit')}" target="_blank" rel="noopener">今宮戎導航 ↗</a>
         </div>
-      `;
+      `);
     } else if (m === 'michiu-classic') {
       html += `
-        <div class="highlight-box michiu-note">
-          <h3 class="box-title">🏯 【米球行程】Day 4 經典版：姬路城 → 通天閣 → 今宮戎神社</h3>
-          <div style="font-size:0.83rem;color:#334155;">
-            共 4 段移動｜預估車資 <strong>¥4,030</strong> / 人｜預估步數 <strong>14,300–18,300 步</strong>
-          </div>
-        </div>
-        <div class="card"><div class="timeline-top"><span class="time-badge">第 ① 段</span><span class="tag blue">1時59分・¥2,040</span></div><h3 class="card-title">大阪格蘭多飯店 → 姬路城 (#47)</h3><p class="card-desc">堺筋線 → JR東西線 → JR神戶線新快速至姬路 → 公車至大手門前。</p></div>
-        <div class="card"><div class="timeline-top"><span class="time-badge">第 ② 段</span><span class="tag blue">2時38分・¥1,800</span></div><h3 class="card-title">姬路城 → 新世界・通天閣 (#18)</h3><p class="card-desc">山陽電鐵直通特急回梅田 → 御堂筋線至動物園前吃炸串。</p></div>
-        <div class="card"><div class="timeline-top"><span class="time-badge">第 ③～④ 段</span><span class="tag peach">步行8分 + 回程 ¥190</span></div><h3 class="card-title">通天閣 → 今宮戎神社十日戎 (#8) → 回飯店</h3><p class="card-desc">逛完十日戎宵戎後，惠美須町搭堺筋線 3 分鐘回長堀橋。</p></div>
-      `;
+        <details class="section-fold transit">
+          <summary><span>🏯 米球 D4 姬路經典版總覽（車資 ¥4,030｜1.4~1.8萬步）</span><span class="fold-arrow">▾</span></summary>
+          <div class="section-fold-body">飯店 → 姬路城大天守 → 新世界通天閣 → 今宮戎神社十日戎 → 回飯店。</div>
+        </details>
+      ` +
+      stopFoldHtml('', '第 ① 段', '大阪格蘭多飯店 → 世界遺產 姬路城 (#47)', `<p class="card-desc">1時59分・¥2,040｜堺筋線 → JR東西線 → JR神戶線新快速至姬路 → 公車至大手門。</p>`) +
+      stopFoldHtml('', '第 ② 段', '姬路城 → 新世界・通天閣 (#18)', `<p class="card-desc">2時38分・¥1,800｜山陽電鐵直通特急回梅田 → 御堂筋線至動物園前吃炸串。</p>`) +
+      stopFoldHtml('', '第 ③～④ 段', '通天閣 → 今宮戎神社十日戎 (#8) → 回飯店', `<p class="card-desc">步行 8 分鐘逛十日戎宵戎，結束由惠美須町搭堺筋線 3 分鐘回長堀橋 (¥190)。</p>`);
     } else {
       html += `
-        <div class="highlight-box michiu-note">
-          <h3 class="box-title">🌿 【米球行程】Day 4 輕旅版：清水寺・東山祇園・京都塔</h3>
-          <div style="font-size:0.83rem;color:#334155;">
-            不去姬路與伏見｜預估車資 <strong>¥1,730</strong> / 人｜預估步數 <strong>12,500–16,800 步</strong>
-          </div>
-        </div>
-        <div class="card"><div class="timeline-top"><span class="time-badge">第 ① 段</span><span class="tag blue">1時25分・¥680</span></div><h3 class="card-title">大阪格蘭多飯店 → 清水寺</h3><p class="card-desc">長堀橋堺筋線 → 北濱轉京阪本線至清水五條＋步行或公車上山。</p></div>
-        <div class="card"><div class="timeline-top"><span class="time-badge">第 ②～④ 段</span><span class="tag green">東山散步</span></div><h3 class="card-title">清水寺 → 高台寺 → 八坂神社 → 花見小路</h3><p class="card-desc">沿三年坂、二年坂、寧寧之道散步至祇園。</p></div>
-        <div class="card"><div class="timeline-top"><span class="time-badge">第 ⑤～⑥ 段</span><span class="tag peach">¥230 + ¥820</span></div><h3 class="card-title">花見小路 → 京都塔 → JR 新快速回大阪</h3><p class="card-desc">市巴士 206 至京都塔，再搭 JR 新快速＋御堂筋線回心齋橋。</p></div>
-      `;
+        <details class="section-fold transit">
+          <summary><span>🌿 米球 D4 清水輕旅版總覽（車資 ¥1,730｜1.2~1.6萬步）</span><span class="fold-arrow">▾</span></summary>
+          <div class="section-fold-body">不去姬路與伏見，專逛清水寺、東山古街、祇園與京都塔。</div>
+        </details>
+      ` +
+      stopFoldHtml('', '第 ① 段', '大阪格蘭多飯店 → 清水寺', `<p class="card-desc">1時25分・¥680｜長堀橋堺筋線 → 北濱轉京阪本線至清水五條＋步行或公車上山。</p>`) +
+      stopFoldHtml('', '第 ②～④ 段', '清水寺 → 高台寺 → 八坂神社 → 花見小路', `<p class="card-desc">沿三年坂、二年坂、寧寧之道下坡散步至祇園。</p>`) +
+      stopFoldHtml('', '第 ⑤～⑥ 段', '花見小路 → 京都塔 → JR 新快速回大阪', `<p class="card-desc">市巴士 206 至京都塔 (¥230)，再搭 JR 新快速＋御堂筋線回心齋橋 (¥820)。</p>`);
     }
 
     box.innerHTML = html;
   }
 
-  // ===================== HYBRID ONLINE/OFFLINE INTERACTIVE ROUTE MAP ENGINE =====================
+  // ===================== HYBRID INTERACTIVE ROUTE MAP ENGINE =====================
   const mapView = {
     lat: 34.8903,
     lng: 135.8062,
@@ -2043,9 +2179,7 @@
     state.mapRouteKey = key;
     state.selectedStopIdx = 0;
     state.focusLocalOnly = true;
-    if (key.startsWith('d')) {
-      fitCurrentRoute();
-    }
+    if (key.startsWith('d')) fitCurrentRoute();
     renderMapTab();
   }
 
@@ -2060,7 +2194,7 @@
     const route = getRouteDefinition(state.mapRouteKey);
     const vp = document.getElementById('routeViewport');
     const W = (vp && vp.clientWidth) ? vp.clientWidth : 360;
-    const H = (vp && vp.clientHeight) ? vp.clientHeight : 365;
+    const H = (vp && vp.clientHeight) ? vp.clientHeight : 350;
 
     let pts = route.stops;
     if (route.hasLocalScope && state.focusLocalOnly && route.localIndices) {
@@ -2122,7 +2256,6 @@
     const iframe = document.getElementById('googleMapIframe');
     const gCap = document.getElementById('googleEmbedCaption');
 
-    // Sub-mode switcher on Map page for D3 & D4
     if (state.mapRouteKey === 'd3') {
       subWrap.style.display = 'block';
       subWrap.innerHTML = `
@@ -2136,7 +2269,7 @@
       subWrap.style.display = 'block';
       subWrap.innerHTML = `
         <div class="mode-switcher" style="margin-bottom:10px;">
-          <button class="mode-btn ${state.d4Mode === 'mine' ? 'active terracotta' : ''}" onclick="setD4Mode('mine')">⛩️ 我的早清水・午伏見</button>
+          <button class="mode-btn ${state.d4Mode === 'mine' ? 'active terracotta' : ''}" onclick="setD4Mode('mine')">⛩️ 早清水・午伏見</button>
           <button class="mode-btn ${state.d4Mode === 'michiu-classic' ? 'active michiu' : ''}" onclick="setD4Mode('michiu-classic')">🏯 米球姬路經典</button>
           <button class="mode-btn ${state.d4Mode === 'michiu-light' ? 'active michiu' : ''}" onclick="setD4Mode('michiu-light')">🌿 米球清水輕旅</button>
         </div>
@@ -2149,7 +2282,7 @@
       routeBox.style.display = 'none';
       segBox.innerHTML = '';
       googleWrap.style.display = 'block';
-      gCap.textContent = '📌 Google 我的地圖：大阪吃吃喝喝（51 個標記總覽）';
+      gCap.textContent = '📌 Google 我的地圖：大阪吃吃喝喝（51 處總覽）';
       if (!iframe.src.includes('1HcDDAYQuFKKwGEXb9e6_xMgk_LtGJ8Q')) {
         iframe.src = 'https://www.google.com/maps/d/embed?mid=1HcDDAYQuFKKwGEXb9e6_xMgk_LtGJ8Q';
       }
@@ -2165,7 +2298,6 @@
       segBox.innerHTML = `
         <div class="card">
           <h3 class="card-title">${sp.name}</h3>
-          <p class="card-desc">座標：${sp.lat.toFixed(5)}, ${sp.lng.toFixed(5)}</p>
           <div class="card-actions">
             <a class="btn-sm accent" href="${navUrl(sp.lat, sp.lng, 'transit')}" target="_blank" rel="noopener">開啟 Google Maps 導航 ↗</a>
             <button class="btn-sm" onclick="selectMapRoute('d' + state.currentDay)">返回當日路線圖</button>
@@ -2175,7 +2307,6 @@
       return;
     }
 
-    // Daily Route Mode (D1 - D5)
     googleWrap.style.display = 'none';
     routeBox.style.display = 'block';
     const route = getRouteDefinition(state.mapRouteKey);
@@ -2200,13 +2331,12 @@
     const vp = document.getElementById('routeViewport');
     if (!vp) return;
     const W = vp.clientWidth || 360;
-    const H = vp.clientHeight || 365;
+    const H = vp.clientHeight || 350;
     const z = mapView.zoom;
     const centerPx = projectMercator(mapView.lat, mapView.lng, z);
     const leftX = centerPx.x - W / 2;
     const topY = centerPx.y - H / 2;
 
-    // 1. Offline Coordinate Parchment Grid + Landmarks Watermark (always present underneath!)
     const landmarks = [
       { name: '大阪・心齋橋', lat: 34.6716, lng: 135.5051 },
       { name: '關西空港', lat: 34.4342, lng: 135.2451 },
@@ -2220,7 +2350,7 @@
       const p = projectMercator(lm.lat, lm.lng, z);
       const sx = p.x - leftX, sy = p.y - topY;
       if (sx < -80 || sx > W + 80 || sy < -30 || sy > H + 30) return '';
-      return `<div style="position:absolute;left:${sx.toFixed(1)}px;top:${sy.toFixed(1)}px;transform:translate(-50%,-50%);font-size:0.75rem;font-weight:800;color:rgba(100,116,139,0.38);white-space:nowrap;">${lm.name}</div>`;
+      return `<div style="position:absolute;left:${sx.toFixed(1)}px;top:${sy.toFixed(1)}px;transform:translate(-50%,-50%);font-size:12px;font-weight:800;color:rgba(100,116,139,0.38);white-space:nowrap;">${lm.name}</div>`;
     }).join('');
 
     document.getElementById('offlineGridLayer').innerHTML = `
@@ -2231,12 +2361,11 @@
           </pattern>
         </defs>
         <rect width="100%" height="100%" fill="url(#geoGrid)"/>
-        <text x="14" y="24" fill="#64748B" font-size="12" font-weight="800">⬆ N 北（離線經緯度座標投影）</text>
+        <text x="14" y="24" fill="#64748B" font-size="12" font-weight="800">⬆ N 北（離線座標投影）</text>
       </svg>
       ${wmHtml}
     `;
 
-    // 2. Street Map Tiles (loads when online OR from Service Worker tile cache; silently hides on error offline!)
     const tileLayer = document.getElementById('tileLayer');
     const maxTile = Math.pow(2, z);
     const minTx = Math.floor(leftX / 256);
@@ -2256,7 +2385,6 @@
     }
     tileLayer.innerHTML = tilesHtml;
 
-    // 3. Vector Route Polyline + Direction Midpoint Dots
     const route = getRouteDefinition(state.mapRouteKey);
     const screenPts = route.stops.map(s => {
       const p = projectMercator(s.lat, s.lng, z);
@@ -2269,8 +2397,7 @@
       const a = screenPts[i], b = screenPts[i + 1];
       const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
       const dx = b.x - a.x, dy = b.y - a.y;
-      const distPx = Math.hypot(dx, dy);
-      if (distPx > 38 && mx > -20 && mx < W + 20 && my > -20 && my < H + 20) {
+      if (Math.hypot(dx, dy) > 38 && mx > -20 && mx < W + 20 && my > -20 && my < H + 20) {
         const angle = Math.atan2(dy, dx) * 180 / Math.PI;
         arrowsSvg += `<polygon points="-5,-4 6,0 -5,4" fill="${route.color}" stroke="#FFF" stroke-width="1" transform="translate(${mx.toFixed(1)},${my.toFixed(1)}) rotate(${angle.toFixed(1)})" />`;
       }
@@ -2282,7 +2409,6 @@
       ${arrowsSvg}
     `;
 
-    // 4. Clickable Numbered Stop Pins + User Live GPS Blue Dot
     let pinsHtml = screenPts.map((p, idx) => {
       if (p.x < -60 || p.x > W + 60 || p.y < -60 || p.y > H + 60) return '';
       const sel = idx === state.selectedStopIdx;
@@ -2303,11 +2429,10 @@
     }
     document.getElementById('pinLayer').innerHTML = pinsHtml;
 
-    // 5. Dynamic Geographic Scale Bar
     const metersPerPx = (156543.03392 * Math.cos(mapView.lat * Math.PI / 180)) / Math.pow(2, z);
     const barMeters = metersPerPx * 80;
-    const scaleTxt = barMeters >= 1000 ? `80px ≈ ${(barMeters / 1000).toFixed(1)} km (Z${z})` : `80px ≈ ${Math.round(barMeters / 10) * 10} m (Z${z})`;
-    document.getElementById('mapScalePill').textContent = scaleTxt;
+    document.getElementById('mapScalePill').textContent =
+      barMeters >= 1000 ? `80px ≈ ${(barMeters / 1000).toFixed(1)} km` : `80px ≈ ${Math.round(barMeters / 10) * 10} m`;
   }
 
   function initMapPointerEvents() {
@@ -2348,25 +2473,25 @@
     if (state.userPos) {
       const d = haversineMeters(state.userPos.lat, state.userPos.lng, s.lat, s.lng);
       const dir = bearingText(state.userPos.lat, state.userPos.lng, s.lat, s.lng);
-      distHtml = `<span class="tag green">📡 距你目前位置：${dir} ${formatDist(d)}</span>`;
+      distHtml = `<span class="tag green">📡 距你 ${dir} ${formatDist(d)}</span>`;
     }
     const safeName = s.name.replace(/'/g, "\\'");
     document.getElementById('stopInspector').innerHTML = `
-      <div class="timeline-top" style="margin-bottom:4px;">
+      <div class="timeline-top" style="margin-bottom:5px;">
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
           <span class="time-badge" style="background:${route.color};">第 ${s.num} 站｜${s.time}</span>
           ${distHtml}
         </div>
-        <div style="display:flex;gap:4px;">
-          ${idx > 0 ? `<button class="btn-sm" style="padding:2px 8px;min-height:26px;" onclick="selectRouteStop(${idx - 1})">◀ 上一站</button>` : ''}
-          ${idx < route.stops.length - 1 ? `<button class="btn-sm" style="padding:2px 8px;min-height:26px;" onclick="selectRouteStop(${idx + 1})">下一站 ▶</button>` : ''}
+        <div style="display:flex;gap:5px;">
+          ${idx > 0 ? `<button class="btn-sm" style="padding:3px 9px;min-height:30px;" onclick="selectRouteStop(${idx - 1})">◀ 上站</button>` : ''}
+          ${idx < route.stops.length - 1 ? `<button class="btn-sm" style="padding:3px 9px;min-height:30px;" onclick="selectRouteStop(${idx + 1})">下站 ▶</button>` : ''}
         </div>
       </div>
-      <div style="font-weight:800;font-size:0.95rem;color:#0F172A;margin-bottom:3px;">${s.name}</div>
-      <div style="font-size:0.82rem;color:#475569;margin-bottom:8px;">${s.desc}</div>
+      <div style="font-weight:900;font-size:0.98rem;color:#0F172A;margin-bottom:3px;">${s.name}</div>
+      <div style="font-size:0.86rem;color:#334155;margin-bottom:9px;">${s.desc}</div>
       <div style="display:flex;gap:7px;flex-wrap:wrap;">
-        <a class="btn-sm accent" href="${navUrl(s.lat, s.lng, s.mode)}" target="_blank" rel="noopener">開啟 Google 導航此站 ↗</a>
-        <button class="btn-sm" onclick="previewSpotOnMap(${s.lat}, ${s.lng}, '${safeName}')">Google 單點街景框</button>
+        <a class="btn-sm accent" href="${navUrl(s.lat, s.lng, s.mode)}" target="_blank" rel="noopener">Google 導航此站 ↗</a>
+        <button class="btn-sm" onclick="previewSpotOnMap(${s.lat}, ${s.lng}, '${safeName}')">Google 街景框</button>
       </div>
     `;
   }
@@ -2377,7 +2502,7 @@
     if (route.multiWalkIndices && route.multiWalkIndices.length >= 2) {
       const mUrl = multiWalkUrl(route.stops, route.multiWalkIndices);
       multiBtnHtml = `
-        <a class="btn-sm matcha" style="width:100%;padding:11px;font-size:0.84rem;margin-bottom:11px;border-radius:12px;" href="${mUrl}" target="_blank" rel="noopener">
+        <a class="btn-sm matcha" style="width:100%;padding:11px;font-size:0.86rem;margin-bottom:10px;border-radius:12px;text-align:center;" href="${mUrl}" target="_blank" rel="noopener">
           ${route.multiWalkLabel} ↗
         </a>
       `;
@@ -2387,25 +2512,21 @@
       const s1 = route.stops[leg.from];
       const s2 = route.stops[leg.to];
       const mode = leg.badge.includes('🚶') ? 'walking' : 'transit';
-      return `
-        <div class="card" style="padding:12px 13px;">
-          <div class="timeline-top">
-            <span class="time-badge" style="background:#334155;">路段 ${i + 1}：${s1.short} → ${s2.short}</span>
-            <span class="tag blue">${leg.badge}</span>
-          </div>
-          <p class="card-desc" style="color:#1E293B;margin-top:4px;">${leg.detail}</p>
-          <div class="card-actions" style="margin-top:8px;padding-top:7px;">
-            <button class="btn-sm" onclick="selectRouteStop(${leg.to})">地圖對焦終點</button>
-            <a class="btn-sm primary" href="${legNavUrl(s1, s2, mode)}" target="_blank" rel="noopener">本段 Google 導航 ↗</a>
-          </div>
+      return stopFoldHtml('', `路段 ${i + 1}`, `${s1.short} → ${s2.short}（${leg.badge}）`, `
+        <p class="card-desc">${leg.detail}</p>
+        <div class="card-actions">
+          <button class="btn-sm" onclick="selectRouteStop(${leg.to})">地圖對焦終點</button>
+          <a class="btn-sm primary" href="${legNavUrl(s1, s2, mode)}" target="_blank" rel="noopener">本段 Google 導航 ↗</a>
         </div>
-      `;
+      `);
     }).join('');
 
     box.innerHTML = `
       ${multiBtnHtml}
-      <div style="font-size:0.88rem;font-weight:800;color:#182F49;margin:4px 0 8px;">📋 當日分段移動與乘車路線（共 ${route.legs.length} 段）</div>
-      ${legsHtml}
+      <details class="section-fold white" open>
+        <summary><span>📋 當日分段移動與乘車路線（共 ${route.legs.length} 段）</span><span class="fold-arrow">▾</span></summary>
+        <div class="section-fold-body" style="padding-top:6px;">${legsHtml}</div>
+      </details>
     `;
   }
 
@@ -2426,8 +2547,7 @@
   }
 
   function renderPrepChecklist() {
-    const box = document.getElementById('prepChecklistContainer');
-    box.innerHTML = PREP_CHECKS.map(c => {
+    document.getElementById('prepChecklistContainer').innerHTML = PREP_CHECKS.map(c => {
       const done = !!state.checks[c.id];
       return `
         <label class="check-item ${done ? 'done' : ''}">
@@ -2480,7 +2600,7 @@
         const lng = pos.coords.longitude;
         const acc = Math.round(pos.coords.accuracy || 0);
         state.userPos = { lat, lng };
-        statusEl.textContent = `✅ 已標示藍點 (${lat.toFixed(5)}, ${lng.toFixed(5)}｜誤差 ±${acc}m)`;
+        statusEl.textContent = `✅ 已標示藍點 (${lat.toFixed(4)}, ${lng.toFixed(4)}｜±${acc}m)`;
 
         const ranked = PINS.map(p => ({
           ...p,
@@ -2490,15 +2610,17 @@
 
         nearBox.style.display = 'block';
         nearBox.innerHTML = `
-          <h3 class="box-title">📡 離你當下位置最近的 3 個口袋名單</h3>
-          <div style="display:grid;gap:6px;font-size:0.81rem;">
-            ${ranked.map(r => `
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#FFF;padding:7px 10px;border-radius:9px;border:1px solid #D0E3D6;">
-                <div><strong>#${r.id} ${r.name}</strong><br/><span style="color:#3B6E4C;font-weight:700;">${r.dir} ${formatDist(r.dist)}</span></div>
-                <a class="btn-sm primary" href="${navUrl(r.lat, r.lng, 'walking')}" target="_blank" rel="noopener">導航</a>
-              </div>
-            `).join('')}
-          </div>
+          <details class="section-fold green" open>
+            <summary><span>📡 離你最近的 3 個口袋名單</span><span class="fold-arrow">▾</span></summary>
+            <div class="section-fold-body" style="display:grid;gap:6px;">
+              ${ranked.map(r => `
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#FFF;padding:8px 10px;border-radius:9px;border:1px solid #D0E3D6;flex-wrap:wrap;">
+                  <div><strong>#${r.id} ${r.name}</strong><br/><span style="color:#3B6E4C;font-weight:800;">${r.dir} ${formatDist(r.dist)}</span></div>
+                  <a class="btn-sm primary" href="${navUrl(r.lat, r.lng, 'walking')}" target="_blank" rel="noopener">導航</a>
+                </div>
+              `).join('')}
+            </div>
+          </details>
         `;
 
         if (panToUser && state.mapRouteKey.startsWith('d')) {
@@ -2510,13 +2632,13 @@
         renderPocketList();
       },
       () => {
-        statusEl.innerHTML = '⚠️ 無法取得網頁定位權限（請用 GitHub Pages https 網址開啟並允許定位，或直接點各站「Google 導航」查看藍點）。';
+        statusEl.innerHTML = '⚠️ 無法取得網頁定位權限（請用 GitHub Pages https 網址開啟並允許定位，或直接點各站「Google 導航」）。';
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 20000 }
     );
   }
 
-  // ===================== POCKET LIST (ALL 51 PINS) =====================
+  // ===================== POCKET LIST (COLLAPSIBLE 51 PINS) =====================
   function renderPocketCats() {
     document.getElementById('pocketCats').innerHTML = POCKET_CATEGORIES.map(c => `
       <button class="cat-chip ${state.pocketCat === c.id ? 'active' : ''}" onclick="setPocketCat('${c.id}')">${c.label}</button>
@@ -2567,7 +2689,7 @@
     if (state.sortByDist && state.userPos) list.sort((a, b) => a.dist - b.dist);
 
     document.getElementById('pocketCountInfo').textContent =
-      `目前顯示 ${list.length} / 51 個點位` + (state.sortByDist && state.userPos ? '（已依離你最近排序）' : '');
+      `顯示 ${list.length} / 51 處（點擊項目展開備註與導航）` + (state.sortByDist && state.userPos ? '｜已依距離排序' : '');
 
     const box = document.getElementById('pocketListContainer');
     if (!list.length) {
@@ -2578,25 +2700,25 @@
     box.innerHTML = list.map(p => {
       const isFav = !!state.favPins[p.id];
       const safeName = p.name.replace(/'/g, "\\'");
+      const distText = p.dist !== null ? ` · ${formatDist(p.dist)}` : '';
       return `
-        <div class="card">
-          <div class="timeline-top">
-            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-              <span class="time-badge" style="background:#334155;">#${p.id}</span>
-              <span class="tag blue">${p.area}</span>
-              ${p.dist !== null ? `<span class="tag green">📍 ${p.dir} ${formatDist(p.dist)}</span>` : ''}
+        <details class="stop-fold" ${q ? 'open' : ''}>
+          <summary>
+            <div class="stop-sum-left">
+              <span class="time-badge" style="background:${isFav ? '#D65A31' : '#334155'};">${isFav ? '★ ' : ''}#${p.id} ${p.area}${distText}</span>
+              <span class="stop-sum-title">${p.name}</span>
             </div>
-            <button class="btn-sm" style="padding:3px 9px;min-height:28px;color:${isFav ? '#D65A31' : '#64748B'};" onclick="toggleFavPin(${p.id})">
-              ${isFav ? '★ 已標記' : '☆ 標記'}
-            </button>
+            <span class="fold-arrow">▾</span>
+          </summary>
+          <div class="stop-fold-body">
+            <p class="card-desc">${p.note || 'Google 我的地圖收藏點位'}</p>
+            <div class="card-actions">
+              <a class="btn-sm accent" href="${navUrl(p.lat, p.lng, 'transit')}" target="_blank" rel="noopener">Google 導航 ↗</a>
+              <button class="btn-sm primary" onclick="previewSpotOnMap(${p.lat}, ${p.lng}, '${safeName}')">地圖預覽</button>
+              <button class="btn-sm" onclick="toggleFavPin(${p.id})">${isFav ? '★ 取消標記' : '☆ 加入標記'}</button>
+            </div>
           </div>
-          <h3 class="card-title">${p.name}</h3>
-          <p class="card-desc">${p.note || 'Google 我的地圖收藏點位'}</p>
-          <div class="card-actions">
-            <button class="btn-sm primary" onclick="previewSpotOnMap(${p.lat}, ${p.lng}, '${safeName}')">Google地圖預覽</button>
-            <a class="btn-sm accent" href="${navUrl(p.lat, p.lng, 'transit')}" target="_blank" rel="noopener">Google 導航 ↗</a>
-          </div>
-        </div>
+        </details>
       `;
     }).join('');
   }
@@ -2628,7 +2750,7 @@
     const goodRows = SAISEN_GOOD.map(item => `
       <div class="saisen-item ${item.best ? 'best' : ''}">
         <span class="coin-badge">${item.coin}</span>
-        <div>
+        <div style="flex:1;min-width:170px;">
           <div class="saisen-meaning">${item.zh}</div>
           <div class="saisen-jp">${item.jp}</div>
         </div>
@@ -2638,7 +2760,7 @@
     const badRows = SAISEN_BAD.map(item => `
       <div class="saisen-item bad">
         <span class="coin-badge">${item.coin}</span>
-        <div>
+        <div style="flex:1;min-width:170px;">
           <div class="saisen-meaning">${item.zh}</div>
           <div class="saisen-jp">${item.jp}</div>
         </div>
@@ -2646,50 +2768,52 @@
     `).join('');
 
     return `
-      <div style="font-size:0.88rem;font-weight:900;color:#182F49;margin:2px 0 8px;">⛩️ 日本神社標準參拜 3 大步驟（宇治上/下神社・八坂・伏見稻荷・今宮戎）</div>
+      <details class="section-fold white" open>
+        <summary><span>⛩️ 日本神社標準參拜 3 大步驟</span><span class="fold-arrow">▾</span></summary>
+        <div class="section-fold-body" style="padding-top:6px;">
+          <div class="card" style="padding:11px 13px;margin-bottom:8px;border-left:4px solid #D65A31;">
+            <div style="font-weight:800;color:#9A3412;margin-bottom:3px;">STEP 1｜過鳥居（とりい）與走參道</div>
+            <div style="font-size:0.86rem;">
+              1. <strong>進鳥居前：</strong>停步面向本殿<strong>輕鞠躬 1 次</strong>。<br/>
+              2. <strong>走參道兩側：</strong>正中央（正中）是神明通道，請靠左右兩側走。<br/>
+              3. <strong>離開出鳥居後：</strong>轉身向本殿再<strong>輕鞠躬 1 次</strong>致謝。
+            </div>
+          </div>
 
-      <div class="card" style="padding:11px 13px;margin-bottom:8px;border-left:4px solid #D65A31;">
-        <div style="font-weight:800;font-size:0.86rem;color:#9A3412;margin-bottom:3px;">STEP 1｜過鳥居（とりい）與走參道</div>
-        <div style="font-size:0.8rem;color:#334155;line-height:1.5;">
-          1. <strong>進鳥居前：</strong>停步面向本殿<strong>輕鞠躬 1 次</strong>（向神明打招呼）。<br/>
-          2. <strong>走參道兩側：</strong>參道<strong>正中央（正中）是神明的通道</strong>，請靠左或靠右行走。<br/>
-          3. <strong>離開出鳥居後：</strong>轉身面向本殿再<strong>輕鞠躬 1 次</strong>致謝。
+          <div class="card" style="padding:11px 13px;margin-bottom:8px;border-left:4px solid #0284C7;">
+            <div style="font-weight:800;color:#1E4273;margin-bottom:3px;">STEP 2｜手水舍淨手漱口（一杓水 4 動作）</div>
+            <div style="font-size:0.86rem;">
+              ① 右手拿木杓舀水先<strong>洗左手</strong> → ② 換左手拿杓<strong>洗右手</strong> → ③ 換右手倒水在<strong>左手掌心漱口</strong>（⚠️ 嘴勿直接碰木杓） → ④ 洗左手後將<strong>木杓直立</strong>讓餘水洗淨握柄放回。
+            </div>
+          </div>
+
+          <div class="card" style="padding:11px 13px;margin-bottom:8px;border-left:4px solid #3B6E4C;">
+            <div style="font-weight:800;color:#1E462D;margin-bottom:3px;">STEP 3｜拜殿前：「二禮・二拍手・一禮」</div>
+            <div style="font-size:0.86rem;">
+              ① 輕鞠躬並將賽錢<strong>輕放入箱</strong>（最推 <strong>115円、5円、50円</strong>） → ② 搖鈴 → ③ <strong>90度深鞠躬 2 次</strong> → ④ 胸前合十（右手略退半節）<strong>拍手 2 下</strong>，對齊合十默念祈願 → ⑤ <strong>深鞠躬 1 次</strong>禮成！
+            </div>
+          </div>
+
+          <div class="saisen-hero" style="margin-bottom:2px;">
+            <div style="font-weight:900;color:#7C3E1D;font-size:0.86rem;">🏯 寺廟差異（金閣寺・平等院・清水寺・高台寺）</div>
+            <div style="font-size:0.84rem;color:#334155;">跨過山門門檻勿踩踏；投香油錢後 → <strong>一鞠躬 → 雙手合十靜默祈願（⚠️ 寺廟絕對不拍手！）→ 一鞠躬</strong>。</div>
+          </div>
         </div>
-      </div>
+      </details>
 
-      <div class="card" style="padding:11px 13px;margin-bottom:8px;border-left:4px solid #0284C7;">
-        <div style="font-weight:800;font-size:0.86rem;color:#1E4273;margin-bottom:3px;">STEP 2｜手水舍（ちょうずや）淨手漱口（一杓水完成）</div>
-        <div style="font-size:0.8rem;color:#334155;line-height:1.5;">
-          ① <strong>洗左手：</strong>右手拿木杓舀水，先淋洗左手。<br/>
-          ② <strong>洗右手：</strong>換左手拿杓，淋洗右手。<br/>
-          ③ <strong>漱口：</strong>換右手拿杓，倒水在<strong>左手掌心</strong>漱口（⚠️ <strong>嘴勿直接碰木杓</strong>，水勿吞下、輕吐於下方溝槽）。<br/>
-          ④ <strong>立杓洗柄：</strong>再洗一次左手後，將<strong>木杓直立</strong>讓餘水流下洗淨握柄，杓口朝下放回。<span style="color:#64748B;">（若遇竹管流水無木杓，直接洗淨雙手即可）</span>
+      <details class="section-fold green" open>
+        <summary><span>🟢 賽錢吉利推薦金額（⭐ 115円 風水最強）</span><span class="fold-arrow">▾</span></summary>
+        <div class="section-fold-body" style="padding-top:6px;">
+          <div class="saisen-list" style="margin-bottom:0;">${goodRows}</div>
         </div>
-      </div>
+      </details>
 
-      <div class="card" style="padding:11px 13px;margin-bottom:8px;border-left:4px solid #3B6E4C;">
-        <div style="font-weight:800;font-size:0.86rem;color:#1E462D;margin-bottom:3px;">STEP 3｜拜殿前：「二禮・二拍手・一禮」</div>
-        <div style="font-size:0.8rem;color:#334155;line-height:1.5;">
-          ① <strong>投賽錢：</strong>先輕鞠躬 → 將硬幣<strong>輕放入箱</strong>（勿用力遠丟；最推 <strong>115円、5円、50円</strong>）。<br/>
-          ② <strong>搖鈴：</strong>若有鈴鐺，握麻繩搖響鈴聲清淨身心、通報神明。<br/>
-          ③ <strong>二禮：</strong>腰彎約 <strong>90 度深深鞠躬 2 次</strong>。<br/>
-          ④ <strong>二拍手 & 祈願：</strong>雙手胸前合十，<strong>右手略往下退半節指頭</strong>（表敬意），拍手 <strong>2 下</strong> → 指尖重新對齊合十，心中默念感謝與願望。<br/>
-          ⑤ <strong>一禮：</strong>放下雙手，再<strong>深深鞠躬 1 次</strong>禮成！
+      <details class="section-fold warn">
+        <summary><span style="color:#991B1B;">🔴 賽錢避諱勿投金額（10円 / 65円 / 75円 / 95円 / 500円）</span><span class="fold-arrow">▾</span></summary>
+        <div class="section-fold-body" style="padding-top:6px;">
+          <div class="saisen-list" style="margin-bottom:0;">${badRows}</div>
         </div>
-      </div>
-
-      <div class="saisen-hero" style="padding:10px 13px;margin-bottom:12px;">
-        <div style="font-weight:900;color:#7C3E1D;font-size:0.83rem;margin-bottom:2px;">🏯 注意！寺廟參拜差異（金閣寺・平等院・清水寺・高台寺）</div>
-        <div style="font-size:0.79rem;color:#334155;line-height:1.45;">
-          入山門請<strong>跨過門檻勿踩踏</strong>；投入香油錢後 → <strong>一鞠躬 → 雙手合十靜默祈願（⚠️ 寺廟拜佛絕對不拍手！）→ 再一鞠躬</strong>。
-        </div>
-      </div>
-
-      <div style="font-size:0.88rem;font-weight:900;color:#2B5B3B;margin:10px 0 6px;">🟢 賽錢吉利推薦金額（⭐ 115円 風水最強）</div>
-      <div class="saisen-list">${goodRows}</div>
-
-      <div style="font-size:0.88rem;font-weight:900;color:#991B1B;margin:10px 0 6px;">🔴 賽錢避諱勿投金額（✕ 諧音不吉）</div>
-      <div class="saisen-list" style="margin-bottom:4px;">${badRows}</div>
+      </details>
     `;
   }
 
@@ -2709,13 +2833,8 @@
     document.getElementById('subBtnSaisen').className = 'mode-btn' + (!isPhrase ? ' active matcha' : '');
   }
 
-  function openSaisenModal() {
-    document.getElementById('saisenModal').classList.add('open');
-  }
-
-  function closeSaisenModal() {
-    document.getElementById('saisenModal').classList.remove('open');
-  }
+  function openSaisenModal() { document.getElementById('saisenModal').classList.add('open'); }
+  function closeSaisenModal() { document.getElementById('saisenModal').classList.remove('open'); }
 
   function renderDriverCards() {
     document.getElementById('driverCardsContainer').innerHTML = DRIVER_CARDS.map((c, idx) => `
@@ -2734,12 +2853,84 @@
     document.getElementById('modalSub').textContent = c.sub;
     document.getElementById('phraseModal').classList.add('open');
   }
+  function closeModal() { document.getElementById('phraseModal').classList.remove('open'); }
 
-  function closeModal() {
-    document.getElementById('phraseModal').classList.remove('open');
+  // ===================== AUTOMATIC LIVE EXCHANGE RATE & TAX CALCULATORS =====================
+  function renderFxStatusUI() {
+    const badge = document.getElementById('fxLiveBadge');
+    const timeEl = document.getElementById('fxLiveTime');
+    if (!badge || !timeEl) return;
+
+    if (state.fxManual) {
+      badge.innerHTML = `✏️ 手動自訂匯率：1 JPY = ${state.fxRate} TWD`;
+      timeEl.innerHTML = `點擊右側「🔄 同步匯率」可切回最新國際即時匯率`;
+    } else if (state.fxUpdatedAt) {
+      const onlineTag = navigator.onLine ? '🟢 自動即時匯率' : '🟠 離線沿用最新匯率';
+      badge.textContent = `${onlineTag}：1 JPY = ${state.fxRate} TWD`;
+      timeEl.textContent = `最後更新：${state.fxUpdatedAt}（${state.fxSource}）`;
+    } else {
+      badge.textContent = `🟠 離線預設匯率：1 JPY = ${state.fxRate} TWD`;
+      timeEl.textContent = `連上網路後將自動同步最新即時匯率`;
+    }
   }
 
-  // ===================== CURRENCY & TAX REFUND CALCULATORS =====================
+  async function syncLiveFxRate(forceResetManual) {
+    const badge = document.getElementById('fxLiveBadge');
+    if (forceResetManual) state.fxManual = false;
+    if (state.fxManual && !forceResetManual) {
+      renderFxStatusUI();
+      return;
+    }
+    if (!navigator.onLine) {
+      renderFxStatusUI();
+      return;
+    }
+    if (badge) badge.textContent = '⏳ 正在同步最新日圓即時匯率...';
+
+    let rate = null;
+    let source = '';
+
+    // Source 1: ExchangeRate-API Open Endpoint
+    try {
+      const res = await fetch('https://open.er-api.com/v6/latest/JPY', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.rates && Number(data.rates.TWD) > 0.05) {
+          rate = Number(Number(data.rates.TWD).toFixed(4));
+          source = 'ExchangeRate-API 即時';
+        }
+      }
+    } catch (_) {}
+
+    // Source 2: Backup JSDelivr Currency API
+    if (!rate) {
+      try {
+        const res2 = await fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/jpy.json', { cache: 'no-store' });
+        if (res2.ok) {
+          const data2 = await res2.json();
+          if (data2 && data2.jpy && Number(data2.jpy.twd) > 0.05) {
+            rate = Number(Number(data2.jpy.twd).toFixed(4));
+            source = 'Currency-API 即時';
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (rate) {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      state.fxRate = rate;
+      state.fxSource = source;
+      state.fxUpdatedAt = `${pad(now.getMonth() + 1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      saveState();
+      const inp = document.getElementById('fxRateInput');
+      if (inp) inp.value = rate;
+      convertFromJpy();
+      calcTaxRefund();
+    }
+    renderFxStatusUI();
+  }
+
   function convertFromJpy() {
     const jpy = parseFloat(document.getElementById('jpyInput').value) || 0;
     document.getElementById('twdInput').value = Math.round(jpy * state.fxRate);
@@ -2750,11 +2941,13 @@
     document.getElementById('jpyInput').value = state.fxRate > 0 ? Math.round(twd / state.fxRate) : 0;
   }
 
-  function updateFxRate() {
+  function updateFxRateManual() {
     const r = parseFloat(document.getElementById('fxRateInput').value);
     if (r > 0) {
       state.fxRate = r;
+      state.fxManual = true;
       saveState();
+      renderFxStatusUI();
       convertFromJpy();
       calcTaxRefund();
     }
@@ -2779,15 +2972,15 @@
     const payInStoreTwd = Math.round(discountedGross * state.fxRate);
 
     document.getElementById('taxCalcOutput').innerHTML = `
-      <div style="font-size:0.82rem;line-height:1.5;">
-        <div>退稅門檻判定：<strong>${eligible ? '✅ 符合退稅 (折後未稅 ¥' + netBeforeTax.toLocaleString() + ')' : '❌ 未達未稅 ¥5,000 (目前 ¥' + netBeforeTax.toLocaleString() + ')'}</strong></div>
-        <div>① 店內先付含稅：<strong>¥${discountedGross.toLocaleString()}</strong> (約 NT$${payInStoreTwd.toLocaleString()})</div>
-        <div>② 關西機場退回：<strong>- ¥${refundJpy.toLocaleString()}</strong></div>
+      <div style="font-size:0.85rem;line-height:1.55;">
+        <div>門檻判定：<strong>${eligible ? '✅ 可退稅 (未稅 ¥' + netBeforeTax.toLocaleString() + ')' : '❌ 未滿未稅 ¥5,000 (¥' + netBeforeTax.toLocaleString() + ')'}</strong></div>
+        <div>① 店內先付：<strong>¥${discountedGross.toLocaleString()}</strong> (約 NT$${payInStoreTwd.toLocaleString()})</div>
+        <div>② 機場退回：<strong>- ¥${refundJpy.toLocaleString()}</strong></div>
       </div>
       <div style="text-align:right;">
-        <div style="font-size:0.74rem;color:#CBD5E1;">退稅後最終實付</div>
+        <div style="font-size:0.76rem;color:#CBD5E1;">退稅後最終實付 (匯率 ${state.fxRate})</div>
         <div class="result-big">¥${finalJpy.toLocaleString()}</div>
-        <div style="font-size:0.8rem;font-weight:700;">約 NT$${finalTwd.toLocaleString()}</div>
+        <div style="font-size:0.86rem;font-weight:800;">約 NT$${finalTwd.toLocaleString()}</div>
       </div>
     `;
   }
@@ -2798,15 +2991,25 @@
     const txt = document.getElementById('netText');
     if (navigator.onLine) {
       badge.classList.remove('offline');
-      txt.textContent = state.swReady ? '已連線・離線已快取' : '已連線・地圖可用';
+      txt.textContent = state.swReady ? '已快取・線上' : '已連線';
     } else {
       badge.classList.add('offline');
-      txt.textContent = '離線模式運作中';
+      txt.textContent = '離線模式';
     }
+    renderFxStatusUI();
   }
-  window.addEventListener('online', () => { updateNetworkBadge(); if (state.currentTab === 'map') renderInteractiveRouteCanvas(); });
-  window.addEventListener('offline', () => { updateNetworkBadge(); if (state.currentTab === 'map') renderInteractiveRouteCanvas(); });
-  window.addEventListener('resize', () => { if (state.currentTab === 'map') renderInteractiveRouteCanvas(); });
+  window.addEventListener('online', () => {
+    updateNetworkBadge();
+    syncLiveFxRate(false);
+    if (state.currentTab === 'map') renderInteractiveRouteCanvas();
+  });
+  window.addEventListener('offline', () => {
+    updateNetworkBadge();
+    if (state.currentTab === 'map') renderInteractiveRouteCanvas();
+  });
+  window.addEventListener('resize', () => {
+    if (state.currentTab === 'map') renderInteractiveRouteCanvas();
+  });
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     window.addEventListener('load', () => {
@@ -2821,6 +3024,7 @@
 
   // ===================== INIT =====================
   (function init() {
+    setFontScale(state.fontScale || 100);
     document.getElementById('fxRateInput').value = state.fxRate;
     updateNetworkBadge();
     selectDay(state.currentDay || 3);
@@ -2832,6 +3036,7 @@
     renderPrepChecklist();
     convertFromJpy();
     calcTaxRefund();
+    syncLiveFxRate(false);
   })();
 </script>
 </body>
