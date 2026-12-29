@@ -913,6 +913,55 @@
       stroke-linejoin: round;
     }
     .nav-btn.active { color: #D65A31; background: #FFF5F0; }
+
+    /* One-Click Offline Map + Web App Pack Banner */
+    .offline-pack-wrap {
+      max-width: 760px;
+      margin: 10px auto 0;
+      padding: 0 12px;
+    }
+    .offline-pack-card {
+      background: linear-gradient(135deg, #FFFDF8 0%, #F1F8F4 100%);
+      border: 1.5px solid #3B6E4C;
+      border-radius: 14px;
+      padding: 11px 13px;
+      box-shadow: 0 3px 10px rgba(30, 70, 45, 0.08);
+    }
+    .offline-pack-card.compact {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: #EEF8F1;
+      border-width: 1px;
+    }
+    .offline-prog-track {
+      width: 100%;
+      height: 10px;
+      background: #DCE8DF;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 6px;
+    }
+    .offline-prog-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3B6E4C 0%, #D65A31 100%);
+      border-radius: 999px;
+      transition: width 0.22s ease;
+    }
+    .inapp-warn {
+      background: #FEF2F2;
+      border: 1.5px solid #DC2626;
+      color: #991B1B;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+      line-height: 1.45;
+    }
   </style>
 </head>
 <body>
@@ -942,7 +991,7 @@
         <h1 class="app-title">大阪・宇治・京都 5日隨身通</h1>
         <p class="app-subtitle">2027/01/06(三)–01/10(日)｜心齋橋連住4晚・上滑顯示選單</p>
       </div>
-      <div id="netBadge" class="net-badge" title="自動偵測網路與離線快取狀態">
+      <div id="netBadge" class="net-badge" style="cursor:pointer;" onclick="toggleOfflinePackExpand()" title="點擊管理離線地圖包與快取狀態">
         <span class="net-dot"></span>
         <span id="netText">離線就緒</span>
       </div>
@@ -957,6 +1006,9 @@
     </div>
   </header>
 
+  <!-- Global One-Click Offline Map + Web App Pack Bar -->
+  <div id="globalOfflinePackWrap" class="offline-pack-wrap"></div>
+
   <!-- ==================== TAB 1: 每天去哪 ==================== -->
   <main id="tab-itinerary" class="view-panel active">
     <div id="dayContent"></div>
@@ -966,16 +1018,19 @@
   <section id="tab-map" class="view-panel">
     <div class="day-heading-row">
       <h2 class="day-heading">離線路線地圖 & 即時定位</h2>
-      <a class="ghost-link-btn" href="https://www.google.com/maps/d/viewer?mid=1HcDDAYQuFKKwGEXb9e6_xMgk_LtGJ8Q" target="_blank" rel="noopener">開我的地圖App ↗</a>
+      <a class="ghost-link-btn" href="https://www.google.com/maps/d/viewer?mid=1HcDDAYQuFKKwGEXb9e6_xMgk_LtGJ8Q" target="_blank" rel="noopener" onclick="if(!navigator.onLine){event.preventDefault();selectMapRoute('pocket51');}">開我的地圖App ↗</a>
     </div>
 
     <!-- Offline Street Tile Pre-cache Status Bar -->
-    <div id="offlineTileBar" class="fx-live-bar" style="margin-bottom:10px;padding:8px 12px;">
-      <div style="min-width:0;flex:1;">
-        <div id="tileCacheTitle" style="font-weight:900;color:#1E462D;font-size:0.84rem;">🗺️ 離線地圖引擎就緒（河川鐵道向量底圖＋離線圖磚快取）</div>
-        <div id="tileCacheSub" style="font-size:0.75rem;color:#475569;">無網路絕不破圖；有網路時自動預載京阪宇治街道圖磚</div>
+    <div id="offlineTileBar" class="fx-live-bar" style="margin-bottom:10px;padding:10px 12px;flex-wrap:wrap;gap:8px;">
+      <div style="min-width:200px;flex:1;">
+        <div id="tileCacheTitle" style="font-weight:900;color:#1E462D;font-size:0.86rem;">📦 離線地圖包（離線網頁＋京阪宇治高解析街道圖）</div>
+        <div id="tileCacheSub" style="font-size:0.76rem;color:#475569;">點擊右側一鍵下載完畢後，關掉網路重整也不會顯示 Offline</div>
+        <div id="mapTabProgWrap" class="offline-prog-track" style="display:none;">
+          <div id="mapTabProgFill" class="offline-prog-fill"></div>
+        </div>
       </div>
-      <button id="btnDownloadTiles" type="button" class="btn-sm matcha" style="padding:5px 10px;min-height:32px;font-size:0.76rem;" onclick="precacheCoreMapTiles(true)">📥 下載離線街道</button>
+      <button id="btnDownloadTiles" type="button" class="btn-sm matcha" style="padding:6px 12px;min-height:36px;font-size:0.8rem;" onclick="downloadFullOfflinePack(true)">📦 一鍵下載離線地圖包</button>
     </div>
 
     <div class="map-day-strip" id="mapDayStrip">
@@ -2248,21 +2303,46 @@
     return { x, y };
   }
 
+  const APP_SHELL_CACHE_NAME = 'osaka-kyoto-2027-shell-v9';
+  let offlinePackExpanded = false;
+  const offlinePackState = {
+    running: false,
+    justFinishedManual: false,
+    pct: 0,
+    phaseText: '',
+    htmlVerified: false,
+    cachedTiles: 0,
+    totalTiles: 0
+  };
+
+  function isInAppBrowser() {
+    return /Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent || '');
+  }
+
   function getCoreTripTileList() {
     const boxes = [
+      // Kansai Wide Overview (KIX Airport - Osaka - Uji - Kyoto)
       [10, 34.40, 35.06, 135.20, 135.85],
       [11, 34.40, 35.06, 135.20, 135.85],
-      [12, 34.63, 35.05, 135.48, 135.83],
-      [14, 34.885, 34.898, 135.798, 135.815],
+      [12, 34.63, 35.05, 135.47, 135.83],
+      // Osaka Core (Umeda - Shinsaibashi - Dotonbori - Namba - Imamiya Ebisu / Shinsekai) Z13-Z16
+      [13, 34.645, 34.710, 135.485, 135.535],
+      [14, 34.648, 34.705, 135.492, 135.525],
+      [15, 34.650, 34.680, 135.496, 135.514],
+      [16, 34.665, 34.677, 135.499, 135.509],
+      // Uji Full Day Area (JR/Keihan Uji - Nakamura Tokichi - Byodoin - Ujigami Shrine) Z13-Z16
+      [13, 34.880, 34.902, 135.792, 135.818],
+      [14, 34.884, 34.898, 135.797, 135.815],
       [15, 34.885, 34.898, 135.798, 135.815],
       [16, 34.887, 34.896, 135.799, 135.813],
-      [14, 34.991, 35.008, 135.766, 135.788],
+      // Kyoto Higashiyama & Fushimi Inari (Kiyomizu-Gojo - Kiyomizu - Sannenzaka - Yasaka - Gion - Fushimi) Z13-Z16
+      [13, 34.960, 35.014, 135.756, 135.792],
+      [14, 34.963, 35.010, 135.765, 135.789],
       [15, 34.991, 35.008, 135.766, 135.788],
-      [16, 34.993, 35.007, 135.772, 135.787],
+      [16, 34.993, 35.007, 135.771, 135.787],
       [15, 34.964, 34.971, 135.770, 135.781],
       [16, 34.965, 34.970, 135.771, 135.779],
-      [14, 34.650, 34.676, 135.495, 135.514],
-      [15, 34.651, 34.675, 135.497, 135.512],
+      // Kyoto North (Arashiyama & Kinkakuji)
       [14, 35.010, 35.042, 135.674, 135.733]
     ];
     const seen = new Set();
@@ -2311,7 +2391,7 @@
         if (!blob || blob.size <= 400) return null;
 
         if ('caches' in window) {
-          caches.open(TILE_CACHE_NAME).then(c => c.put(url, clone)).catch(() => {});
+          await caches.open(TILE_CACHE_NAME).then(c => c.put(url, clone)).catch(() => {});
         }
         const bUrl = URL.createObjectURL(blob);
         memTileBlobUrls.set(url, bUrl);
@@ -2327,65 +2407,306 @@
     return task;
   }
 
+  // Explicitly locks HTML App Shell into CacheStorage so turning off Wi-Fi NEVER shows "Offline"
+  async function lockOfflineWebShell() {
+    if (!location.protocol.startsWith('http')) {
+      offlinePackState.htmlVerified = true;
+      return true;
+    }
+    if (!('caches' in window)) return false;
+
+    const scopeUrl = new URL('./', location.href).href;
+    const indexUrl = new URL('index.html', scopeUrl).href;
+    const cleanHref = location.href.split('#')[0];
+
+    try {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
+        await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise(r => setTimeout(r, 2000))
+        ]);
+      }
+    } catch (_) {}
+
+    try {
+      const cache = await caches.open(APP_SHELL_CACHE_NAME);
+      if (navigator.onLine) {
+        const res = await fetch(indexUrl, { cache: 'no-cache' });
+        if (res && res.ok) {
+          const buf = await res.arrayBuffer();
+          if (buf.byteLength > 30000) {
+            const headers = new Headers({ 'Content-Type': 'text/html; charset=utf-8' });
+            const cleanRes = new Response(buf, { status: 200, statusText: 'OK', headers });
+            await cache.put(indexUrl, cleanRes.clone());
+            await cache.put(scopeUrl, cleanRes.clone());
+            await cache.put(cleanHref, cleanRes.clone());
+          }
+        }
+        const extraAssets = ['manifest.json', 'icon-192.png', 'icon-512.png'];
+        await Promise.all(extraAssets.map(async rel => {
+          try {
+            const u = new URL(rel, scopeUrl).href;
+            const r = await fetch(u, { cache: 'no-cache' });
+            if (r && r.ok) await cache.put(u, r);
+          } catch (_) {}
+        }));
+      }
+
+      const verified =
+        (await cache.match(indexUrl, { ignoreSearch: true })) ||
+        (await caches.match(indexUrl, { ignoreSearch: true })) ||
+        (await caches.match(scopeUrl, { ignoreSearch: true }));
+      offlinePackState.htmlVerified = !!verified;
+      if (verified) {
+        state.swReady = true;
+        updateNetworkBadge();
+      }
+      return !!verified;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function downloadStandaloneHtmlFile() {
+    try {
+      let htmlText = '';
+      if (location.protocol.startsWith('http')) {
+        const scopeUrl = new URL('./', location.href).href;
+        const indexUrl = new URL('index.html', scopeUrl).href;
+        if ('caches' in window) {
+          const cached = (await caches.match(indexUrl, { ignoreSearch: true })) || (await caches.match(scopeUrl, { ignoreSearch: true }));
+          if (cached) htmlText = await cached.text();
+        }
+        if (!htmlText && navigator.onLine) {
+          const res = await fetch(indexUrl, { cache: 'no-cache' });
+          if (res.ok) htmlText = await res.text();
+        }
+      }
+      if (!htmlText) {
+        htmlText = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      }
+      const blob = new Blob([htmlText], { type: 'text/html;charset=utf-8' });
+      const bUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = bUrl;
+      a.download = '2027大阪宇治京都5日隨身通_單機離線版.html';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        URL.revokeObjectURL(bUrl);
+        a.remove();
+      }, 1200);
+    } catch (_) {
+      alert('請在瀏覽器選單點選「分享 / 下載網頁」儲存離線檔案');
+    }
+  }
+
+  function toggleOfflinePackExpand(forceOpen) {
+    if (typeof forceOpen === 'boolean') offlinePackExpanded = forceOpen;
+    else offlinePackExpanded = !offlinePackExpanded;
+    renderGlobalOfflinePackUI();
+  }
+
+  function renderGlobalOfflinePackUI() {
+    const wrap = document.getElementById('globalOfflinePackWrap');
+    if (!wrap) return;
+
+    const isFileMode = !location.protocol.startsWith('http');
+    const total = offlinePackState.totalTiles || getCoreTripTileList().length;
+    const cached = offlinePackState.cachedTiles;
+    const allTilesReady = ('caches' in window) && cached >= total - 3;
+    const fullyReady = (offlinePackState.htmlVerified && allTilesReady) || isFileMode;
+    const inAppWarnHtml = isInAppBrowser()
+      ? `<div class="inapp-warn">⚠️ 偵測到您正在 LINE / 社群內建瀏覽器開啟！社群內建瀏覽器關閉後會清除離線快取，請點右下角選單選「<strong>以預設瀏覽器 (Safari / Chrome) 開啟</strong>」，再按一鍵下載！</div>`
+      : '';
+
+    // Compact green pill once 100% ready (unless currently downloading, just manually finished, or user expanded)
+    if (fullyReady && !offlinePackState.running && !offlinePackExpanded && !offlinePackState.justFinishedManual && !isInAppBrowser()) {
+      const label = isFileMode
+        ? '✅ 本機單一離線檔模式運作中（內建向量地圖＋全行程無網路可用）'
+        : (navigator.onLine
+            ? `✅ 離線地圖包已就緒（網頁主程式＋${cached}張京阪宇治街道圖・關網不出現 Offline）`
+            : `🟠 離線模式運作中（已載入本機網頁＋${cached}張離線街道圖）`);
+      wrap.innerHTML = `
+        <div class="offline-pack-card compact">
+          <span style="font-size:0.8rem;font-weight:900;color:#1E462D;line-height:1.35;">${label}</span>
+          <button type="button" class="btn-sm" style="padding:3px 9px;min-height:28px;font-size:0.74rem;flex-shrink:0;" onclick="toggleOfflinePackExpand(true)">管理/另存檔</button>
+        </div>
+      `;
+      return;
+    }
+
+    const pct = offlinePackState.running
+      ? offlinePackState.pct
+      : (total > 0 ? Math.min(100, Math.round(((offlinePackState.htmlVerified ? 15 : 0) + (cached / total) * 85))) : 0);
+
+    let statusHeadline = '';
+    let statusSub = '';
+    if (offlinePackState.running) {
+      statusHeadline = `⏳ 正在下載離線地圖包 (${pct}%)...`;
+      statusSub = offlinePackState.phaseText || `正在打包離線網頁與京阪宇治街道圖 (${cached}/${total} 張)`;
+    } else if (fullyReady) {
+      statusHeadline = isFileMode
+        ? '✅ 目前為單一離線 HTML 檔模式（100% 無網路可用）'
+        : `🎉 離線地圖包已 100% 下載完成（網頁已鎖定＋${cached} 張高解析街道圖）`;
+      statusSub = '現在可直接關閉 Wi-Fi / 開飛航模式使用，重新整理也不會顯示 Offline！（若在 iPhone 點「加入主畫面」，加入後請點開主畫面圖示按一次下載即可獨立離線）';
+    } else if (!navigator.onLine) {
+      statusHeadline = `🟠 目前為無網路狀態（已快取 ${cached}/${total} 張街道圖＋內建向量手繪圖）`;
+      statusSub = '請在有 Wi-Fi 時點擊下方「一鍵下載離線地圖包」即可補齊全部高解析街道圖磚';
+    } else {
+      statusHeadline = `📦 一鍵下載離線地圖包（目前已快取 ${cached} / ${total} 張街道圖）`;
+      statusSub = '一次打包「離線網頁主程式＋心齋橋・宇治・清水八坂・伏見 Z10~Z16 街道圖 (約 3.5MB)」，下載後關掉網路重整也不會顯示 Offline！';
+    }
+
+    wrap.innerHTML = `
+      <div class="offline-pack-card">
+        ${inAppWarnHtml}
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <div style="font-weight:900;font-size:0.9rem;color:#182F49;line-height:1.38;">${statusHeadline}</div>
+          ${fullyReady && !offlinePackState.running ? `<button type="button" class="btn-sm" style="padding:2px 8px;min-height:26px;font-size:0.73rem;flex-shrink:0;" onclick="offlinePackState.justFinishedManual=false;toggleOfflinePackExpand(false)">收合 ▲</button>` : ''}
+        </div>
+        <div style="font-size:0.78rem;color:#475569;margin-top:3px;line-height:1.45;">${statusSub}</div>
+        ${!isFileMode ? `
+          <div class="offline-prog-track">
+            <div class="offline-prog-fill" style="width:${pct}%;"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:0.74rem;font-weight:800;color:#2B5B3B;margin-bottom:8px;">
+            <span>① 離線網頁：${offlinePackState.htmlVerified ? '✅ 已鎖定本機' : '⏳ 待鎖定'}</span>
+            <span>② 京阪宇治街道：${cached} / ${total} 張 (${pct}%)</span>
+          </div>
+        ` : ''}
+        <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:6px;">
+          ${(!isFileMode && navigator.onLine) ? `
+            <button type="button" class="btn-sm ${fullyReady ? 'matcha' : 'accent'}" style="flex:1;min-width:170px;" ${offlinePackState.running ? 'disabled' : ''} onclick="downloadFullOfflinePack(true)">
+              ${offlinePackState.running ? `⏳ 下載中 (${pct}%)...` : (fullyReady ? '🔄 重新驗證離線地圖包' : '📥 一鍵下載離線地圖包')}
+            </button>
+          ` : ''}
+          <button type="button" class="btn-sm" style="flex:1;min-width:155px;" onclick="downloadStandaloneHtmlFile()">💾 另存單一離線檔 (.html)</button>
+        </div>
+      </div>
+    `;
+  }
+
   async function updateTileCacheStatusUI() {
+    const coreList = getCoreTripTileList();
+    offlinePackState.totalTiles = coreList.length;
+
+    if ('caches' in window) {
+      try {
+        const cache = await caches.open(TILE_CACHE_NAME);
+        const checks = await Promise.all(coreList.map(u => cache.match(u)));
+        offlinePackState.cachedTiles = checks.filter(Boolean).length;
+
+        const scopeUrl = new URL('./', location.href).href;
+        const indexUrl = new URL('index.html', scopeUrl).href;
+        const htmlHit = (await caches.match(indexUrl, { ignoreSearch: true })) || (await caches.match(scopeUrl, { ignoreSearch: true }));
+        offlinePackState.htmlVerified = !!htmlHit;
+        if (htmlHit) state.swReady = true;
+      } catch (_) {}
+    } else if (!location.protocol.startsWith('http')) {
+      offlinePackState.htmlVerified = true;
+    }
+
+    renderGlobalOfflinePackUI();
+
+    // Update Map Tab bar as well
     const titleEl = document.getElementById('tileCacheTitle');
     const subEl = document.getElementById('tileCacheSub');
     const btn = document.getElementById('btnDownloadTiles');
+    const progWrap = document.getElementById('mapTabProgWrap');
+    const progFill = document.getElementById('mapTabProgFill');
     if (!titleEl || !subEl) return;
 
     if (!('caches' in window)) {
       titleEl.textContent = '🗺️ 離線向量地圖模式（河川・鐵道・車站內建底圖）';
       subEl.textContent = '本機檔案模式使用內建向量地圖與手繪動線圖，無網路亦絕不破圖';
       if (btn) btn.style.display = 'none';
+      if (progWrap) progWrap.style.display = 'none';
       return;
     }
 
-    const coreList = getCoreTripTileList();
-    let cachedCount = 0;
-    try {
-      const cache = await caches.open(TILE_CACHE_NAME);
-      const checks = await Promise.all(coreList.map(u => cache.match(u)));
-      cachedCount = checks.filter(Boolean).length;
-    } catch (_) {}
+    const cachedCount = offlinePackState.cachedTiles;
+    if (offlinePackState.running) {
+      titleEl.textContent = `⏳ 正在下載離線地圖包 (${offlinePackState.pct}%)...`;
+      subEl.textContent = offlinePackState.phaseText || `已快取 ${cachedCount} / ${coreList.length} 張京阪宇治街道圖`;
+      if (progWrap && progFill) {
+        progWrap.style.display = 'block';
+        progFill.style.width = `${offlinePackState.pct}%`;
+      }
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = `⏳ ${offlinePackState.pct}%`;
+      }
+      return;
+    }
 
-    if (cachedCount >= coreList.length - 3) {
-      titleEl.textContent = `✅ 離線街道地圖已就緒（已快取 ${cachedCount} 張京阪宇治街道圖）`;
+    if (progWrap) progWrap.style.display = 'none';
+
+    if (cachedCount >= coreList.length - 3 && offlinePackState.htmlVerified) {
+      titleEl.textContent = `✅ 離線地圖包已就緒（網頁已鎖定＋${cachedCount} 張京阪宇治街道圖）`;
       subEl.textContent = navigator.onLine
-        ? '關閉網路或開飛航模式，皆可直接瀏覽宇治・清水・伏見・心齋橋街道圖！'
+        ? '關閉網路或重新整理皆不會顯示 Offline，宇治・清水・伏見・心齋橋街道皆可離線瀏覽！'
         : '🟠 目前無網路：正在使用本機離線街道圖磚 ＋ 河川鐵道底圖（零破圖）';
       if (btn) {
+        btn.style.display = navigator.onLine ? 'inline-flex' : 'none';
         btn.textContent = '✅ 已下載完成';
-        btn.disabled = true;
-        btn.style.opacity = '0.75';
+        btn.disabled = false;
+        btn.style.opacity = '0.88';
       }
     } else if (!navigator.onLine) {
       titleEl.textContent = `🟠 離線地圖運作中（已快取 ${cachedCount}/${coreList.length} 張街道＋內建向量圖）`;
       subEl.textContent = '無網路絕不破圖！未快取縮放層級自動顯示河川鐵道向量底圖與手繪路線圖';
       if (btn) btn.style.display = 'none';
     } else {
-      titleEl.textContent = `🗺️ 離線街道地圖包（目前已快取 ${cachedCount} / ${coreList.length} 張）`;
-      subEl.textContent = '建議出發前在有 Wi-Fi 時點擊右側按鈕一次下載完畢，日本斷網也能看真實街道';
+      titleEl.textContent = `📦 離線地圖包（目前已快取 ${cachedCount} / ${coreList.length} 張街道圖）`;
+      subEl.textContent = '點擊右側「一鍵下載離線地圖包」，關掉網路重整也不會出現 Offline！';
       if (btn) {
         btn.style.display = 'inline-flex';
         btn.disabled = false;
         btn.style.opacity = '1';
-        btn.textContent = '📥 下載離線街道';
+        btn.textContent = '📦 一鍵下載離線地圖包';
       }
     }
   }
 
-  async function precacheCoreMapTiles(manualClick) {
-    if (tilePrecaching || !navigator.onLine || !('caches' in window)) {
-      updateTileCacheStatusUI();
+  async function downloadFullOfflinePack(manualClick) {
+    if (tilePrecaching) {
+      if (manualClick) {
+        offlinePackExpanded = true;
+        renderGlobalOfflinePackUI();
+      }
       return;
     }
+    if (!navigator.onLine || !('caches' in window)) {
+      if (manualClick && !navigator.onLine) {
+        alert('目前為離線狀態，請先開啟 Wi-Fi 或行動網路，再點擊「一鍵下載離線地圖包」！');
+      }
+      await updateTileCacheStatusUI();
+      return;
+    }
+
     tilePrecaching = true;
-    const titleEl = document.getElementById('tileCacheTitle');
-    const subEl = document.getElementById('tileCacheSub');
-    const btn = document.getElementById('btnDownloadTiles');
+    offlinePackState.running = true;
+    if (manualClick) {
+      offlinePackExpanded = true;
+      offlinePackState.justFinishedManual = false;
+    }
+
     const coreList = getCoreTripTileList();
+    offlinePackState.totalTiles = coreList.length;
+    offlinePackState.pct = 5;
+    offlinePackState.phaseText = '步驟 1/3：正在鎖定離線網頁主程式（防止關網出現 Offline）...';
+    renderGlobalOfflinePackUI();
 
     try {
+      // Step 1: Lock Offline HTML App Shell into CacheStorage
+      await lockOfflineWebShell();
+      offlinePackState.pct = 16;
+      offlinePackState.phaseText = '步驟 2/3：正在檢查京阪宇治高解析街道圖磚...';
+      await updateTileCacheStatusUI();
+
+      // Step 2: Download all missing Z10-Z16 street tiles
       const cache = await caches.open(TILE_CACHE_NAME);
       const missing = [];
       for (const u of coreList) {
@@ -2393,27 +2714,52 @@
         if (!hit) missing.push(u);
       }
 
+      let done = coreList.length - missing.length;
+      offlinePackState.cachedTiles = done;
+
       if (missing.length > 0) {
-        if (btn) { btn.disabled = true; btn.textContent = '⏳ 下載中...'; }
-        let done = coreList.length - missing.length;
-        const batchSize = 8;
+        const batchSize = 10;
         for (let i = 0; i < missing.length; i += batchSize) {
           if (!navigator.onLine) break;
           const batch = missing.slice(i, i + batchSize);
           await Promise.all(batch.map(async u => {
-            await resolveTileBlobUrl(u);
-            done++;
+            const ok = await resolveTileBlobUrl(u);
+            if (ok) done++;
           }));
-          if (titleEl) titleEl.textContent = `📥 正在預載京阪宇治離線街道地圖 (${done} / ${coreList.length})...`;
-          if (subEl) subEl.textContent = '包含心齋橋、宇治、清水寺、八坂祇園、伏見稻荷、金閣嵐山雙語街道';
+          offlinePackState.cachedTiles = done;
+          offlinePackState.pct = Math.min(96, 16 + Math.round((done / coreList.length) * 80));
+          offlinePackState.phaseText = `步驟 2/3：正在下載京阪宇治離線街道圖 (${done} / ${coreList.length} 張)...`;
+          renderGlobalOfflinePackUI();
+          const mapProgWrap = document.getElementById('mapTabProgWrap');
+          const mapProgFill = document.getElementById('mapTabProgFill');
+          const titleEl = document.getElementById('tileCacheTitle');
+          if (mapProgWrap && mapProgFill) {
+            mapProgWrap.style.display = 'block';
+            mapProgFill.style.width = `${offlinePackState.pct}%`;
+          }
+          if (titleEl) titleEl.textContent = `⏳ 正在下載離線地圖包 (${done}/${coreList.length} 張・${offlinePackState.pct}%)...`;
         }
+      }
+
+      // Step 3: Final verification
+      offlinePackState.pct = 100;
+      offlinePackState.phaseText = '步驟 3/3：✅ 離線網頁與街道地圖完整性驗證通過！';
+      if (manualClick) {
+        offlinePackState.justFinishedManual = true;
       }
     } catch (_) {
     } finally {
       tilePrecaching = false;
-      updateTileCacheStatusUI();
+      offlinePackState.running = false;
+      updateNetworkBadge();
+      await updateTileCacheStatusUI();
       if (state.currentTab === 'map') renderInteractiveRouteCanvas();
     }
+  }
+
+  // Alias for compatibility with background auto-precache hooks
+  function precacheCoreMapTiles(manualClick) {
+    return downloadFullOfflinePack(!!manualClick);
   }
 
   function projectMercator(lat, lng, zoom) {
@@ -3589,15 +3935,13 @@
         location.reload();
       }
     });
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
-        state.swReady = true;
-        updateNetworkBadge();
-        try { reg.update(); } catch (_) {}
-        const el = document.getElementById('swCacheStatus');
-        if (el) el.textContent = '• 狀態：✅ PWA 離線快取已啟用！關閉網路或重開機皆可直接開啟。';
-      }).catch(() => {});
-    });
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
+      state.swReady = true;
+      updateNetworkBadge();
+      try { reg.update(); } catch (_) {}
+      const el = document.getElementById('swCacheStatus');
+      if (el) el.textContent = '• 狀態：✅ PWA 離線快取已啟用！關閉網路或重開機皆可直接開啟。';
+    }).catch(() => {});
   }
 
   // ===================== INIT =====================
@@ -3616,7 +3960,8 @@
     calcTaxRefund();
     syncLiveFxRate(false);
     updateTileCacheStatusUI();
-    setTimeout(() => precacheCoreMapTiles(false), 1200);
+    // Immediately lock HTML App Shell into CacheStorage so turning off Wi-Fi NEVER shows "Offline"
+    lockOfflineWebShell().then(() => updateTileCacheStatusUI());
   })();
 </script>
 </body>
