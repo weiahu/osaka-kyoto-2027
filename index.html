@@ -142,32 +142,45 @@
     }
     .net-badge.offline .net-dot { background: #F59E0B; }
 
-    /* Day Strip */
+    /* Independent Sticky Day Strip Layer (Tab 1 Only - Separate from Dark-Blue Top Header) */
+    .day-strip-layer {
+      position: sticky;
+      top: var(--sticky-day-top, 0px);
+      z-index: 42;
+      background: rgba(246, 242, 233, 0.96);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid #DFD7C7;
+      padding: 8px 14px;
+      box-shadow: 0 2px 8px rgba(24, 47, 73, 0.06);
+      transition: top 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
     .day-strip {
       display: flex;
       gap: 7px;
       overflow-x: auto;
-      padding-top: 9px;
+      padding: 0;
       scrollbar-width: none;
     }
     .day-strip::-webkit-scrollbar { display: none; }
     .day-pill {
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background: #264261;
-      color: #E2E8F0;
+      border: 1px solid #D5CEC0;
+      background: #FFFFFF;
+      color: #182F49;
       padding: 6px 13px;
       border-radius: 999px;
       font-size: 0.84rem;
-      font-weight: 700;
+      font-weight: 800;
       cursor: pointer;
       white-space: nowrap;
       min-height: 36px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
     .day-pill.active {
       background: #D65A31;
-      border-color: #E26D45;
+      border-color: #D65A31;
       color: #FFFFFF;
-      box-shadow: 0 2px 8px rgba(214, 90, 49, 0.35);
+      box-shadow: 0 2px 8px rgba(214, 90, 49, 0.32);
     }
 
     .view-panel { display: none; padding: 14px; }
@@ -994,7 +1007,10 @@
         <span id="netText">離線就緒</span>
       </div>
     </div>
+  </header>
 
+  <!-- Layer 2 (Tab 1 Exclusive): Independent Sticky D1~D5 Strip (stays pinned at top when header hides) -->
+  <div id="dayStripLayer" class="day-strip-layer">
     <div class="day-strip" id="dayStrip" role="tablist" aria-label="選擇天數">
       <button class="day-pill" data-day="1" onclick="selectDay(1)">D1 1/6(三)</button>
       <button class="day-pill" data-day="2" onclick="selectDay(2)">D2 1/7(四)</button>
@@ -1002,7 +1018,7 @@
       <button class="day-pill" data-day="4" onclick="selectDay(4)">D4 清水伏見</button>
       <button class="day-pill" data-day="5" onclick="selectDay(5)">D5 1/10(日)</button>
     </div>
-  </header>
+  </div>
 
   <!-- ==================== TAB 1: 每天去哪 ==================== -->
   <main id="tab-itinerary" class="view-panel active">
@@ -1343,6 +1359,15 @@
   }
 
   // ===================== FONT SCALE SLIDER (90% ~ 150%) =====================
+  function syncStickyDayTop() {
+    const header = document.getElementById('topHeader');
+    const layer = document.getElementById('dayStripLayer');
+    if (!header || !layer) return;
+    const isHidden = header.classList.contains('header-hidden');
+    const topPx = isHidden ? 0 : header.offsetHeight;
+    layer.style.setProperty('--sticky-day-top', topPx + 'px');
+  }
+
   function setFontScale(pct) {
     const clean = Math.max(90, Math.min(150, Number(pct) || 100));
     state.fontScale = clean;
@@ -1353,6 +1378,7 @@
     if (slider && Number(slider.value) !== clean) slider.value = clean;
     if (label) label.textContent = clean + '%';
     saveState();
+    requestAnimationFrame(syncStickyDayTop);
   }
 
   // ===================== SMART AUTO-HIDE HEADER ON SCROLL =====================
@@ -1368,8 +1394,10 @@
         if (header) {
           if (curY <= 48 || curY < lastY - 7) {
             header.classList.remove('header-hidden');
+            syncStickyDayTop();
           } else if (curY > lastY + 9 && curY > 88) {
             header.classList.add('header-hidden');
+            syncStickyDayTop();
           }
         }
         lastY = curY;
@@ -1750,8 +1778,10 @@
     document.querySelectorAll('.nav-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.tab === tabId);
     });
-    document.getElementById('dayStrip').style.display = (tabId === 'itinerary') ? 'flex' : 'none';
+    const dayLayer = document.getElementById('dayStripLayer');
+    if (dayLayer) dayLayer.style.display = (tabId === 'itinerary') ? 'block' : 'none';
     document.getElementById('topHeader').classList.remove('header-hidden');
+    syncStickyDayTop();
     if (tabId === 'map') requestAnimationFrame(() => renderMapTab());
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -2309,7 +2339,7 @@
     return { x, y };
   }
 
-  const APP_SHELL_CACHE_NAME = 'osaka-kyoto-2027-shell-v11';
+  const APP_SHELL_CACHE_NAME = 'osaka-kyoto-2027-shell-v12';
   let offlinePackExpanded = false;
   const offlinePackState = {
     running: false,
@@ -2518,7 +2548,13 @@
     renderOfflinePackSlots();
   }
 
-  // Renders the Offline Map Pack card EXCLUSIVELY into Tab 1 (#itineraryOfflinePackWrap) & Tab 2 (#mapOfflinePackWrap)
+  function onOfflineFoldToggle(el) {
+    if (!el) return;
+    offlinePackExpanded = !!el.open;
+    if (!el.open) offlinePackState.justFinishedManual = false;
+  }
+
+  // Renders "一鍵下載離線地圖包（無網路可用）" as a collapsible <details> fold EXCLUSIVELY in Tab 1 & Tab 2
   function renderOfflinePackSlots() {
     const slots = [
       document.getElementById('itineraryOfflinePackWrap'),
@@ -2535,72 +2571,65 @@
       ? `<div class="inapp-warn">⚠️ 偵測到您正在 LINE / 社群內建瀏覽器開啟！社群內建瀏覽器關閉後會清除離線快取，請點右下角選單選「<strong>以預設瀏覽器 (Safari / Chrome) 開啟</strong>」，再按一鍵下載！</div>`
       : '';
 
-    let cardHtml = '';
-    if (fullyReady && !offlinePackState.running && !offlinePackExpanded && !offlinePackState.justFinishedManual && !isInAppBrowser()) {
-      const label = isFileMode
-        ? '✅ 本機單一離線檔運作中（內建向量地圖＋全行程無網路可用）'
-        : (navigator.onLine
-            ? `✅ 離線地圖包已就緒（網頁＋${cached}張街道圖・關網不出現 Offline）`
-            : `🟠 離線模式運作中（已載入本機網頁＋${cached}張離線街道圖）`);
-      cardHtml = `
-        <div class="offline-pack-card compact">
-          <span style="font-size:0.8rem;font-weight:900;color:#1E462D;line-height:1.35;">${label}</span>
-          <button type="button" class="btn-sm" style="padding:3px 9px;min-height:28px;font-size:0.74rem;flex-shrink:0;" onclick="toggleOfflinePackExpand(true)">管理/另存檔</button>
-        </div>
-      `;
+    const pct = offlinePackState.running
+      ? offlinePackState.pct
+      : (total > 0 ? Math.min(100, Math.round(((offlinePackState.htmlVerified ? 15 : 0) + (cached / total) * 85))) : 0);
+
+    let summaryTitle = '';
+    if (offlinePackState.running) {
+      summaryTitle = `⏳ 一鍵下載離線地圖包（下載中 ${pct}%...）`;
+    } else if (fullyReady) {
+      summaryTitle = `✅ 一鍵下載離線地圖包（無網路可用・已就緒）`;
     } else {
-      const pct = offlinePackState.running
-        ? offlinePackState.pct
-        : (total > 0 ? Math.min(100, Math.round(((offlinePackState.htmlVerified ? 15 : 0) + (cached / total) * 85))) : 0);
+      summaryTitle = `📦 一鍵下載離線地圖包（無網路可用）`;
+    }
 
-      let statusHeadline = '';
-      let statusSub = '';
-      if (offlinePackState.running) {
-        statusHeadline = `⏳ 正在下載離線地圖包 (${pct}%)...`;
-        statusSub = offlinePackState.phaseText || `正在打包離線網頁與京阪宇治街道圖 (${cached}/${total} 張)`;
-      } else if (fullyReady) {
-        statusHeadline = isFileMode
-          ? '✅ 目前為單一離線 HTML 檔模式（100% 無網路可用）'
-          : `🎉 離線地圖包已 100% 下載完成（網頁已鎖定＋${cached} 張高解析街道圖）`;
-        statusSub = '現在可直接關閉 Wi-Fi / 開飛航模式使用，重新整理也不會顯示 Offline！（iPhone Safari 可點「分享⬆️ → 加入主畫面」，從主畫面圖示點開按一次下載即可獨立離線）';
-      } else if (!navigator.onLine) {
-        statusHeadline = `🟠 目前為無網路狀態（已快取 ${cached}/${total} 張街道圖＋內建向量手繪圖）`;
-        statusSub = '請在有 Wi-Fi 時點擊下方「一鍵下載離線地圖包」即可補齊全部高解析街道圖磚';
-      } else {
-        statusHeadline = `📦 一鍵下載離線地圖包（目前已快取 ${cached} / ${total} 張街道圖）`;
-        statusSub = '一次打包「離線網頁主程式＋心齋橋・宇治・清水八坂・伏見 Z10~Z16 街道圖」，下載後關掉網路重整也不會顯示 Offline！';
-      }
+    let statusSub = '';
+    if (offlinePackState.running) {
+      statusSub = offlinePackState.phaseText || `正在打包離線網頁與街道圖磚 (${cached}/${total} 張)...`;
+    } else if (fullyReady) {
+      statusSub = isFileMode
+        ? '目前為單一離線 HTML 檔模式（內建河川鐵道向量底圖＋手繪路線圖，100% 無網路可用）。'
+        : `🎉 已 100% 下載完成（離線網頁已鎖定＋${cached} 張高解析街道圖）！關閉網路或重新整理皆不會顯示 Offline。（iPhone 若點「加入主畫面」，請從主畫面圖示點開按一次下載即可獨立離線）`;
+    } else if (!navigator.onLine) {
+      statusSub = `🟠 目前為無網路狀態（已快取 ${cached}/${total} 張街道圖＋內建向量手繪圖）；連線後點擊下方按鈕可補齊全部街道圖磚。`;
+    } else {
+      statusSub = '一次打包「離線網頁主程式＋心齋橋・宇治・清水八坂・伏見 Z10~Z16 高解析街道圖」，下載後關網重整也不會出現 Offline！';
+    }
 
-      cardHtml = `
-        <div class="offline-pack-card">
+    const shouldOpen = !!(offlinePackExpanded || offlinePackState.running || offlinePackState.justFinishedManual || isInAppBrowser());
+
+    const foldHtml = `
+      <details class="section-fold green" style="margin-bottom:0;" ${shouldOpen ? 'open' : ''} ontoggle="onOfflineFoldToggle(this)">
+        <summary>
+          <span>${summaryTitle}</span>
+          <span class="fold-arrow">▾</span>
+        </summary>
+        <div class="section-fold-body">
           ${inAppWarnHtml}
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-            <div style="font-weight:900;font-size:0.9rem;color:#182F49;line-height:1.38;">${statusHeadline}</div>
-            ${fullyReady && !offlinePackState.running ? `<button type="button" class="btn-sm" style="padding:2px 8px;min-height:26px;font-size:0.73rem;flex-shrink:0;" onclick="offlinePackState.justFinishedManual=false;toggleOfflinePackExpand(false)">收合 ▲</button>` : ''}
-          </div>
-          <div style="font-size:0.78rem;color:#475569;margin-top:3px;line-height:1.45;">${statusSub}</div>
+          <div style="font-size:0.8rem;color:#334155;line-height:1.48;margin-bottom:6px;">${statusSub}</div>
           ${!isFileMode ? `
             <div class="offline-prog-track">
               <div class="offline-prog-fill" style="width:${pct}%;"></div>
             </div>
-            <div style="display:flex;justify-content:space-between;font-size:0.74rem;font-weight:800;color:#2B5B3B;margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;font-size:0.75rem;font-weight:800;color:#2B5B3B;margin-bottom:9px;flex-wrap:wrap;gap:4px;">
               <span>① 離線網頁：${offlinePackState.htmlVerified ? '✅ 已鎖定本機' : '⏳ 待鎖定'}</span>
               <span>② 離線街道圖：${cached} / ${total} 張 (${pct}%)</span>
             </div>
           ` : ''}
-          <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:6px;">
+          <div style="display:flex;gap:7px;flex-wrap:wrap;">
             ${(!isFileMode && navigator.onLine) ? `
-              <button type="button" class="btn-sm ${fullyReady ? 'matcha' : 'accent'}" style="flex:1;min-width:170px;" ${offlinePackState.running ? 'disabled' : ''} onclick="downloadFullOfflinePack(true)">
+              <button type="button" class="btn-sm ${fullyReady ? 'matcha' : 'accent'}" style="flex:1;min-width:165px;" ${offlinePackState.running ? 'disabled' : ''} onclick="downloadFullOfflinePack(true)">
                 ${offlinePackState.running ? `⏳ 下載中 (${pct}%)...` : (fullyReady ? '🔄 重新驗證離線地圖包' : '📥 一鍵下載離線地圖包')}
               </button>
             ` : ''}
-            <button type="button" class="btn-sm" style="flex:1;min-width:155px;" onclick="downloadStandaloneHtmlFile()">💾 另存單一離線檔 (.html)</button>
+            <button type="button" class="btn-sm" style="flex:1;min-width:155px;background:#FFFFFF;" onclick="downloadStandaloneHtmlFile()">💾 另存單一離線檔 (.html)</button>
           </div>
         </div>
-      `;
-    }
+      </details>
+    `;
 
-    slots.forEach(el => { el.innerHTML = cardHtml; });
+    slots.forEach(el => { el.innerHTML = foldHtml; });
   }
 
   async function updateTileCacheStatusUI() {
@@ -3955,6 +3984,7 @@
     if (state.currentTab === 'map') renderMapTab();
   });
   window.addEventListener('resize', () => {
+    syncStickyDayTop();
     if (state.currentTab === 'map') renderInteractiveRouteCanvas();
   });
 
@@ -3979,6 +4009,7 @@
   // ===================== INIT =====================
   (function init() {
     setFontScale(state.fontScale || 100);
+    syncStickyDayTop();
     document.getElementById('fxRateInput').value = state.fxRate;
     updateNetworkBadge();
     selectDay(state.currentDay || 3);
