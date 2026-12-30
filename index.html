@@ -914,11 +914,9 @@
     }
     .nav-btn.active { color: #D65A31; background: #FFF5F0; }
 
-    /* One-Click Offline Map + Web App Pack Banner */
-    .offline-pack-wrap {
-      max-width: 760px;
-      margin: 10px auto 0;
-      padding: 0 12px;
+    /* One-Click Offline Map + Web App Pack Banner (Scoped strictly to Tab 1 & Tab 2) */
+    .offline-pack-slot {
+      margin-bottom: 10px;
     }
     .offline-pack-card {
       background: linear-gradient(135deg, #FFFDF8 0%, #F1F8F4 100%);
@@ -991,7 +989,7 @@
         <h1 class="app-title">大阪・宇治・京都 5日隨身通</h1>
         <p class="app-subtitle">2027/01/06(三)–01/10(日)｜心齋橋連住4晚・上滑顯示選單</p>
       </div>
-      <div id="netBadge" class="net-badge" style="cursor:pointer;" onclick="toggleOfflinePackExpand()" title="點擊管理離線地圖包與快取狀態">
+      <div id="netBadge" class="net-badge" title="網路與離線快取狀態">
         <span class="net-dot"></span>
         <span id="netText">離線就緒</span>
       </div>
@@ -1006,11 +1004,9 @@
     </div>
   </header>
 
-  <!-- Global One-Click Offline Map + Web App Pack Bar -->
-  <div id="globalOfflinePackWrap" class="offline-pack-wrap"></div>
-
   <!-- ==================== TAB 1: 每天去哪 ==================== -->
   <main id="tab-itinerary" class="view-panel active">
+    <div id="itineraryOfflinePackWrap" class="offline-pack-slot"></div>
     <div id="dayContent"></div>
   </main>
 
@@ -1021,17 +1017,8 @@
       <a class="ghost-link-btn" href="https://www.google.com/maps/d/viewer?mid=1HcDDAYQuFKKwGEXb9e6_xMgk_LtGJ8Q" target="_blank" rel="noopener" onclick="if(!navigator.onLine){event.preventDefault();selectMapRoute('pocket51');}">開我的地圖App ↗</a>
     </div>
 
-    <!-- Offline Street Tile Pre-cache Status Bar -->
-    <div id="offlineTileBar" class="fx-live-bar" style="margin-bottom:10px;padding:10px 12px;flex-wrap:wrap;gap:8px;">
-      <div style="min-width:200px;flex:1;">
-        <div id="tileCacheTitle" style="font-weight:900;color:#1E462D;font-size:0.86rem;">📦 離線地圖包（離線網頁＋京阪宇治高解析街道圖）</div>
-        <div id="tileCacheSub" style="font-size:0.76rem;color:#475569;">點擊右側一鍵下載完畢後，關掉網路重整也不會顯示 Offline</div>
-        <div id="mapTabProgWrap" class="offline-prog-track" style="display:none;">
-          <div id="mapTabProgFill" class="offline-prog-fill"></div>
-        </div>
-      </div>
-      <button id="btnDownloadTiles" type="button" class="btn-sm matcha" style="padding:6px 12px;min-height:36px;font-size:0.8rem;" onclick="downloadFullOfflinePack(true)">📦 一鍵下載離線地圖包</button>
-    </div>
+    <!-- Offline Map Pack Access Bar (Shared exclusively between Tab 1 & Tab 2) -->
+    <div id="mapOfflinePackWrap" class="offline-pack-slot"></div>
 
     <div class="map-day-strip" id="mapDayStrip">
       <button class="map-day-chip" data-mday="d1" onclick="selectMapRoute('d1')">D1 臨空城</button>
@@ -1237,18 +1224,6 @@
         <div><strong>1. 市區先付含稅全額：</strong>結帳出示護照登錄免稅，現場須<strong>先付含稅價</strong>，出境當天於關西機場（KIX）過海關確認後才退回消費稅。</div>
         <div><strong>2. 三大放寬：</strong>一般品＋消耗品合併未稅滿 <strong>¥5,000</strong>（10% 稅率含稅滿 ¥5,500）即可；取消 50 萬上限；<strong>取消防拆密封袋</strong>。</div>
         <div style="color:#B91C1C;font-weight:800;">⚠️ 最重要鐵律：1/10 回程務必在「托運行李前」先完成機場海關退稅確認！（建議 08:30–09:00 抵達關西機場）</div>
-      </div>
-    </details>
-
-    <details class="section-fold green">
-      <summary>
-        <span>📲 手機「無網路離線開啟」安裝教學</span>
-        <span class="fold-arrow">▾</span>
-      </summary>
-      <div class="section-fold-body" style="display:grid;gap:5px;">
-        <div>• <strong>iPhone (Safari)：</strong>打開 GitHub 網址 → 點下方「<strong>分享 ⬆️</strong>」→「<strong>加入主畫面</strong>」。</div>
-        <div>• <strong>Android (Chrome)：</strong>點右上角「<strong>⋮</strong>」→「<strong>加到主畫面 / 安裝應用程式</strong>」。</div>
-        <div id="swCacheStatus" style="color:#2B5B3B;font-weight:800;">• 狀態：本頁資料已全部內嵌，隨時支援離線瀏覽！</div>
       </div>
     </details>
 
@@ -1503,19 +1478,28 @@
 
     if (routeKey === 'd1') {
       return {
-        title: 'D1（1/06 三）關西機場 → 臨空城 → 心齋橋飯店',
+        title: 'D1（1/06 三）何厝公園→統聯朝馬→桃機一航 ➔ 關西・臨空城・心齋橋',
         color: '#0284C7',
-        hasLocalScope: false,
+        hasLocalScope: true,
+        localIndices: [3, 4, 5, 6],
+        scopeExpandLabel: '🌏 顯示含台灣出發全線',
+        scopeLocalLabel: '🔍 聚焦日本關西段',
         stops: [
-          { num: 1, name: '關西國際機場 (KIX)', short: '關西機場', time: '09:30 抵達', lat: 34.4342, lng: 135.2451, desc: '泰越捷 VZ566 09:30 抵達第一航廈，入境領行李。', mode: 'transit' },
-          { num: 2, name: '臨空城 Rinku Premium Outlets', short: '臨空Outlet', time: '上午～下午', lat: 34.4060, lng: 135.2958, desc: '營業 10:00–20:00｜先持護照至服務中心換優惠券，午餐自理。', mode: 'transit' },
-          { num: 3, name: '心齋橋 GRAND HOTEL', short: '心齋橋飯店', time: '傍晚入住', lat: hotel.lat, lng: hotel.lng, desc: '連住 4 晚（東心齋橋 2-4-4），隔壁即 24H AEON 超市與買酒商店。', mode: 'walking' },
-          { num: 4, name: '道頓堀・心齋橋晚餐散策', short: '道頓堀', time: '晚上', lat: 34.66872, lng: 135.50130, desc: '步行 6 分鐘逛道頓堀或吃飯店旁鰻師玄斎、牛舌 YOSHIJI、半夜活蝦握壽司。', mode: 'walking' }
+          { num: 1, name: '出發點：台中何厝公園', short: '何厝公園', time: '凌晨出發', lat: 24.1654, lng: 120.6542, desc: '台中西屯何厝公園出發 → 前往統聯客運朝馬站（車程約 6–8 分鐘，建議 00:40–00:45 到站候車）。', mode: 'driving' },
+          { num: 2, name: '統聯客運 朝馬站（01:01 自由座）', short: '統聯朝馬站', time: '01:01 自由座', lat: 24.1674, lng: 120.6384, desc: '台中市西屯區朝富路 22 號｜車票：01:01 自由座，搭乘統聯客運直達桃園國際機場第一航廈。', mode: 'transit' },
+          { num: 3, name: '桃園國際機場 第一航廈 (TPE T1)', short: '桃園一航 T1', time: '03:10抵 / 03:35集合', lat: 25.0815, lng: 121.2371, desc: '預計 03:10 抵達一航廈；03:35 於 1F 泰越捷 3號團體櫃台集合（送機小蕭 0928-251-747）。06:05 起飛！', mode: 'transit' },
+          { num: 4, name: '關西國際機場 (KIX)', short: '關西機場', time: '09:30 抵達', lat: 34.4342, lng: 135.2451, desc: '泰越捷 VZ566 09:30 抵達第一航廈，入境領行李。', mode: 'transit' },
+          { num: 5, name: '臨空城 Rinku Premium Outlets', short: '臨空Outlet', time: '上午～下午', lat: 34.4060, lng: 135.2958, desc: '營業 10:00–20:00｜先持護照至服務中心換優惠券，午餐自理。', mode: 'transit' },
+          { num: 6, name: '心齋橋 GRAND HOTEL', short: '心齋橋飯店', time: '傍晚入住', lat: hotel.lat, lng: hotel.lng, desc: '連住 4 晚（東心齋橋 2-4-4），隔壁即 24H AEON 超市與買酒商店。', mode: 'walking' },
+          { num: 7, name: '道頓堀・心齋橋晚餐散策', short: '道頓堀', time: '晚上', lat: 34.66872, lng: 135.50130, desc: '步行 6 分鐘逛道頓堀或吃飯店旁鰻師玄斎、牛舌 YOSHIJI、半夜活蝦握壽司。', mode: 'walking' }
         ],
         legs: [
-          { from: 0, to: 1, badge: '🚌 團體巴士 9分', detail: '經關西國際空港連絡橋（6.9 km）前往臨空城 Outlet' },
-          { from: 1, to: 2, badge: '🚌 團體巴士 63分', detail: '經阪神高速 4 號灣岸線 → 東心齋橋飯店 Check-in' },
-          { from: 2, to: 3, badge: '🚶 步行 6–8分', detail: '飯店散步至道頓堀、心齋橋筋或隔壁 24H AEON 超市採買' }
+          { from: 0, to: 1, badge: '🚕 車程 6–8分', detail: '出發點：何厝公園 → 統聯客運朝馬站（朝富路 22 號），建議 00:40–00:45 到站候車' },
+          { from: 1, to: 2, badge: '🚌 統聯客運 (01:01 自由座)', detail: '統聯朝馬站（車票 01:01 自由座）→ 03:10 抵達桃園國際機場第一航廈（03:35 泰越捷 3號櫃台集合）' },
+          { from: 2, to: 3, badge: '✈️ 泰越捷 VZ566 (06:05–09:30)', detail: '桃園第一航廈 06:05 起飛 → 09:30 抵達日本關西國際機場第一航廈' },
+          { from: 3, to: 4, badge: '🚌 團體巴士 9分', detail: '經關西國際空港連絡橋（6.9 km）前往臨空城 Outlet' },
+          { from: 4, to: 5, badge: '🚌 團體巴士 63分', detail: '經阪神高速 4 號灣岸線 → 東心齋橋飯店 Check-in' },
+          { from: 5, to: 6, badge: '🚶 步行 6–8分', detail: '飯店散步至道頓堀、心齋橋筋或隔壁 24H AEON 超市採買' }
         ]
       };
     }
@@ -1713,10 +1697,10 @@
 
   const PREP_CHECKS = [
     { id: 'p1', title: '護照效期確認（須在 2027/07/06 之後）', sub: '買免稅品每天隨身攜帶護照正本' },
-    { id: 'p2', title: '1/06(三) 凌晨 03:35 桃園機場一航廈集合', sub: '泰越捷 3 號團體櫃台（VZ566 06:05 起飛 → 09:30 抵關西）' },
+    { id: 'p2', title: '1/06(三) 凌晨何厝公園 → 統聯朝馬(01:01自由座) → 桃園第一航廈(03:10)', sub: '03:35 桃機一航泰越捷 3 號團體櫃台集合（VZ566 06:05 起飛 → 09:30 抵關西）' },
     { id: 'p3', title: '行動電源、備用鋰電池「務必隨身攜帶」不可托運', sub: '防風打火機、剪刀銳利物注意規定；液體隨身單瓶 ≤ 100ml' },
     { id: 'p4', title: '1月禦寒洋蔥式穿搭：厚外套、手套、圍巾、毛帽、暖暖包', sub: '宇治川河畔與清水山坡早晚僅 1~4°C，電車室內暖氣強要好穿脫' },
-    { id: 'p5', title: '出發前先用手機打開本網址並「加入主畫面」完成離線快取', sub: '並填妥 Visit Japan Web 入境與海關申報 QR Code' },
+    { id: 'p5', title: '出發前在「每天去哪 / 地圖路線」點一次「一鍵下載離線地圖包」', sub: '並填妥 Visit Japan Web 入境與海關申報 QR Code' },
     { id: 'p6', title: '【1/10 回程機場鐵律】托運行李前，先去海關櫃台完成退稅確認！', sub: '2026/11 先付後退新制，建議 08:30–09:00 抵達關西機場' }
   ];
 
@@ -1843,16 +1827,33 @@
 
     if (d === 1) {
       box.innerHTML =
-        dayHeaderBarHtml('Day 1（01/06 三）：抵達關西・臨空城', 1) +
+        dayHeaderBarHtml('Day 1（01/06 三）：台中出發・抵達關西・臨空城', 1) +
         `
         <details class="section-fold">
-          <summary><span>🌡️ 4~10°C ｜ 👟 約 9,000–14,500 步（穿搭與集合提醒）</span><span class="fold-arrow">▾</span></summary>
+          <summary><span>🌡️ 4~10°C ｜ 👟 約 9,000–14,500 步（出發接駁與穿搭提醒）</span><span class="fold-arrow">▾</span></summary>
           <div class="section-fold-body">
-            <div class="summary-row"><span class="summary-label">✈️ 集合時間</span><span class="summary-val"><strong>1/06(三) 凌晨 03:35</strong> 桃機一航 泰越捷 3號櫃台（小蕭 0928-251-747）</span></div>
-            <div class="summary-row"><span class="summary-label">🧥 怎麼穿</span><span class="summary-val">海濱 Outlet 風大偏冷，穿防風厚外套＋保暖好穿脫內搭</span></div>
+            <div class="summary-row"><span class="summary-label">🚌 台灣出發</span><span class="summary-val"><strong>何厝公園</strong> ➔ <strong>統聯朝馬站 (01:01 自由座)</strong> ➔ <strong>03:10 抵桃園一航</strong></span></div>
+            <div class="summary-row"><span class="summary-label">✈️ 機場集合</span><span class="summary-val"><strong>03:35</strong> 桃園第一航廈 泰越捷 3號櫃台（小蕭 0928-251-747）</span></div>
+            <div class="summary-row"><span class="summary-label">🧥 怎麼穿</span><span class="summary-val">凌晨台灣與海濱 Outlet 風大偏冷，穿防風厚外套＋保暖好穿脫內搭</span></div>
           </div>
         </details>
         ` +
+        stopFoldHtml('critical', '凌晨出發', '何厝公園 → 統聯朝馬站（01:01 自由座）', `
+          <p class="card-desc">
+            • <strong>出發點</strong>：台中西屯 <strong>何厝公園</strong> 出發 ➔ 前往 <strong>統聯客運朝馬站</strong>（朝富路 22 號，車程約 6–8 分鐘，建議 00:40–00:45 到站候車）。<br/>
+            • <strong>乘車資訊</strong>：統聯客運朝馬站往桃園機場（車票 <strong>01:01 自由座</strong>）。
+          </p>
+          <div class="card-actions">
+            <a class="btn-sm primary" href="https://www.google.com/maps/dir/?api=1&origin=24.1654,120.6542&destination=24.1674,120.6384&travelmode=driving" target="_blank" rel="noopener">何厝公園 → 統聯朝馬 Google導航 ↗</a>
+          </div>
+        `) +
+        stopFoldHtml('critical', '03:10 抵達', '桃園第一航廈（03:35 泰越捷3號櫃台集合）', `
+          <p class="card-desc">
+            • <strong>03:10</strong> 抵達 <strong>桃園國際機場第一航廈 (TPE T1)</strong>，預留 25 分鐘緩衝上洗手間、整理行李。<br/>
+            • <strong>03:35 集合</strong>：1F 出境大廳 <strong>泰越捷航空 3 號團體櫃台</strong>（送機小蕭 <a href="tel:0928251747" style="color:#B5411D;font-weight:800;">0928-251-747</a>／領隊黃景麟 <a href="tel:0978758170" style="color:#182F49;font-weight:800;">0978-758-170</a>）。<br/>
+            • <strong>隨身檢查</strong>：護照正本隨身攜帶；<strong>行動電源與備用鋰電池務必放隨身包（不可托運）</strong>。
+          </p>
+        `) +
         stopFoldHtml('critical', '06:05–09:30', '桃園機場 (TPE) → 關西機場 (KIX)', `
           <p class="card-desc">泰越捷航空 <strong>VZ566</strong>（已更新提早航班），09:30 抵達關西機場第一航廈，配合領隊黃景麟入境領行李。</p>
         `) +
@@ -2303,7 +2304,7 @@
     return { x, y };
   }
 
-  const APP_SHELL_CACHE_NAME = 'osaka-kyoto-2027-shell-v9';
+  const APP_SHELL_CACHE_NAME = 'osaka-kyoto-2027-shell-v10';
   let offlinePackExpanded = false;
   const offlinePackState = {
     running: false,
@@ -2343,7 +2344,11 @@
       [15, 34.964, 34.971, 135.770, 135.781],
       [16, 34.965, 34.970, 135.771, 135.779],
       // Kyoto North (Arashiyama & Kinkakuji)
-      [14, 35.010, 35.042, 135.674, 135.733]
+      [14, 35.010, 35.042, 135.674, 135.733],
+      // Day 1 Taiwan Departure: Taichung Ho-Tsuo Park / Ubus Chaoma & Taoyuan Airport T1
+      [14, 24.162, 24.171, 120.635, 120.658],
+      [15, 24.163, 24.170, 120.636, 120.657],
+      [14, 25.076, 25.086, 121.231, 121.243]
     ];
     const seen = new Set();
     const list = [];
@@ -2505,12 +2510,16 @@
   function toggleOfflinePackExpand(forceOpen) {
     if (typeof forceOpen === 'boolean') offlinePackExpanded = forceOpen;
     else offlinePackExpanded = !offlinePackExpanded;
-    renderGlobalOfflinePackUI();
+    renderOfflinePackSlots();
   }
 
-  function renderGlobalOfflinePackUI() {
-    const wrap = document.getElementById('globalOfflinePackWrap');
-    if (!wrap) return;
+  // Renders the Offline Map Pack card EXCLUSIVELY into Tab 1 (#itineraryOfflinePackWrap) & Tab 2 (#mapOfflinePackWrap)
+  function renderOfflinePackSlots() {
+    const slots = [
+      document.getElementById('itineraryOfflinePackWrap'),
+      document.getElementById('mapOfflinePackWrap')
+    ].filter(Boolean);
+    if (!slots.length) return;
 
     const isFileMode = !location.protocol.startsWith('http');
     const total = offlinePackState.totalTiles || getCoreTripTileList().length;
@@ -2521,71 +2530,72 @@
       ? `<div class="inapp-warn">⚠️ 偵測到您正在 LINE / 社群內建瀏覽器開啟！社群內建瀏覽器關閉後會清除離線快取，請點右下角選單選「<strong>以預設瀏覽器 (Safari / Chrome) 開啟</strong>」，再按一鍵下載！</div>`
       : '';
 
-    // Compact green pill once 100% ready (unless currently downloading, just manually finished, or user expanded)
+    let cardHtml = '';
     if (fullyReady && !offlinePackState.running && !offlinePackExpanded && !offlinePackState.justFinishedManual && !isInAppBrowser()) {
       const label = isFileMode
-        ? '✅ 本機單一離線檔模式運作中（內建向量地圖＋全行程無網路可用）'
+        ? '✅ 本機單一離線檔運作中（內建向量地圖＋全行程無網路可用）'
         : (navigator.onLine
-            ? `✅ 離線地圖包已就緒（網頁主程式＋${cached}張京阪宇治街道圖・關網不出現 Offline）`
+            ? `✅ 離線地圖包已就緒（網頁＋${cached}張街道圖・關網不出現 Offline）`
             : `🟠 離線模式運作中（已載入本機網頁＋${cached}張離線街道圖）`);
-      wrap.innerHTML = `
+      cardHtml = `
         <div class="offline-pack-card compact">
           <span style="font-size:0.8rem;font-weight:900;color:#1E462D;line-height:1.35;">${label}</span>
           <button type="button" class="btn-sm" style="padding:3px 9px;min-height:28px;font-size:0.74rem;flex-shrink:0;" onclick="toggleOfflinePackExpand(true)">管理/另存檔</button>
         </div>
       `;
-      return;
-    }
-
-    const pct = offlinePackState.running
-      ? offlinePackState.pct
-      : (total > 0 ? Math.min(100, Math.round(((offlinePackState.htmlVerified ? 15 : 0) + (cached / total) * 85))) : 0);
-
-    let statusHeadline = '';
-    let statusSub = '';
-    if (offlinePackState.running) {
-      statusHeadline = `⏳ 正在下載離線地圖包 (${pct}%)...`;
-      statusSub = offlinePackState.phaseText || `正在打包離線網頁與京阪宇治街道圖 (${cached}/${total} 張)`;
-    } else if (fullyReady) {
-      statusHeadline = isFileMode
-        ? '✅ 目前為單一離線 HTML 檔模式（100% 無網路可用）'
-        : `🎉 離線地圖包已 100% 下載完成（網頁已鎖定＋${cached} 張高解析街道圖）`;
-      statusSub = '現在可直接關閉 Wi-Fi / 開飛航模式使用，重新整理也不會顯示 Offline！（若在 iPhone 點「加入主畫面」，加入後請點開主畫面圖示按一次下載即可獨立離線）';
-    } else if (!navigator.onLine) {
-      statusHeadline = `🟠 目前為無網路狀態（已快取 ${cached}/${total} 張街道圖＋內建向量手繪圖）`;
-      statusSub = '請在有 Wi-Fi 時點擊下方「一鍵下載離線地圖包」即可補齊全部高解析街道圖磚';
     } else {
-      statusHeadline = `📦 一鍵下載離線地圖包（目前已快取 ${cached} / ${total} 張街道圖）`;
-      statusSub = '一次打包「離線網頁主程式＋心齋橋・宇治・清水八坂・伏見 Z10~Z16 街道圖 (約 3.5MB)」，下載後關掉網路重整也不會顯示 Offline！';
+      const pct = offlinePackState.running
+        ? offlinePackState.pct
+        : (total > 0 ? Math.min(100, Math.round(((offlinePackState.htmlVerified ? 15 : 0) + (cached / total) * 85))) : 0);
+
+      let statusHeadline = '';
+      let statusSub = '';
+      if (offlinePackState.running) {
+        statusHeadline = `⏳ 正在下載離線地圖包 (${pct}%)...`;
+        statusSub = offlinePackState.phaseText || `正在打包離線網頁與京阪宇治街道圖 (${cached}/${total} 張)`;
+      } else if (fullyReady) {
+        statusHeadline = isFileMode
+          ? '✅ 目前為單一離線 HTML 檔模式（100% 無網路可用）'
+          : `🎉 離線地圖包已 100% 下載完成（網頁已鎖定＋${cached} 張高解析街道圖）`;
+        statusSub = '現在可直接關閉 Wi-Fi / 開飛航模式使用，重新整理也不會顯示 Offline！（iPhone Safari 可點「分享⬆️ → 加入主畫面」，從主畫面圖示點開按一次下載即可獨立離線）';
+      } else if (!navigator.onLine) {
+        statusHeadline = `🟠 目前為無網路狀態（已快取 ${cached}/${total} 張街道圖＋內建向量手繪圖）`;
+        statusSub = '請在有 Wi-Fi 時點擊下方「一鍵下載離線地圖包」即可補齊全部高解析街道圖磚';
+      } else {
+        statusHeadline = `📦 一鍵下載離線地圖包（目前已快取 ${cached} / ${total} 張街道圖）`;
+        statusSub = '一次打包「離線網頁主程式＋心齋橋・宇治・清水八坂・伏見 Z10~Z16 街道圖」，下載後關掉網路重整也不會顯示 Offline！';
+      }
+
+      cardHtml = `
+        <div class="offline-pack-card">
+          ${inAppWarnHtml}
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div style="font-weight:900;font-size:0.9rem;color:#182F49;line-height:1.38;">${statusHeadline}</div>
+            ${fullyReady && !offlinePackState.running ? `<button type="button" class="btn-sm" style="padding:2px 8px;min-height:26px;font-size:0.73rem;flex-shrink:0;" onclick="offlinePackState.justFinishedManual=false;toggleOfflinePackExpand(false)">收合 ▲</button>` : ''}
+          </div>
+          <div style="font-size:0.78rem;color:#475569;margin-top:3px;line-height:1.45;">${statusSub}</div>
+          ${!isFileMode ? `
+            <div class="offline-prog-track">
+              <div class="offline-prog-fill" style="width:${pct}%;"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:0.74rem;font-weight:800;color:#2B5B3B;margin-bottom:8px;">
+              <span>① 離線網頁：${offlinePackState.htmlVerified ? '✅ 已鎖定本機' : '⏳ 待鎖定'}</span>
+              <span>② 離線街道圖：${cached} / ${total} 張 (${pct}%)</span>
+            </div>
+          ` : ''}
+          <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:6px;">
+            ${(!isFileMode && navigator.onLine) ? `
+              <button type="button" class="btn-sm ${fullyReady ? 'matcha' : 'accent'}" style="flex:1;min-width:170px;" ${offlinePackState.running ? 'disabled' : ''} onclick="downloadFullOfflinePack(true)">
+                ${offlinePackState.running ? `⏳ 下載中 (${pct}%)...` : (fullyReady ? '🔄 重新驗證離線地圖包' : '📥 一鍵下載離線地圖包')}
+              </button>
+            ` : ''}
+            <button type="button" class="btn-sm" style="flex:1;min-width:155px;" onclick="downloadStandaloneHtmlFile()">💾 另存單一離線檔 (.html)</button>
+          </div>
+        </div>
+      `;
     }
 
-    wrap.innerHTML = `
-      <div class="offline-pack-card">
-        ${inAppWarnHtml}
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-          <div style="font-weight:900;font-size:0.9rem;color:#182F49;line-height:1.38;">${statusHeadline}</div>
-          ${fullyReady && !offlinePackState.running ? `<button type="button" class="btn-sm" style="padding:2px 8px;min-height:26px;font-size:0.73rem;flex-shrink:0;" onclick="offlinePackState.justFinishedManual=false;toggleOfflinePackExpand(false)">收合 ▲</button>` : ''}
-        </div>
-        <div style="font-size:0.78rem;color:#475569;margin-top:3px;line-height:1.45;">${statusSub}</div>
-        ${!isFileMode ? `
-          <div class="offline-prog-track">
-            <div class="offline-prog-fill" style="width:${pct}%;"></div>
-          </div>
-          <div style="display:flex;justify-content:space-between;font-size:0.74rem;font-weight:800;color:#2B5B3B;margin-bottom:8px;">
-            <span>① 離線網頁：${offlinePackState.htmlVerified ? '✅ 已鎖定本機' : '⏳ 待鎖定'}</span>
-            <span>② 京阪宇治街道：${cached} / ${total} 張 (${pct}%)</span>
-          </div>
-        ` : ''}
-        <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:6px;">
-          ${(!isFileMode && navigator.onLine) ? `
-            <button type="button" class="btn-sm ${fullyReady ? 'matcha' : 'accent'}" style="flex:1;min-width:170px;" ${offlinePackState.running ? 'disabled' : ''} onclick="downloadFullOfflinePack(true)">
-              ${offlinePackState.running ? `⏳ 下載中 (${pct}%)...` : (fullyReady ? '🔄 重新驗證離線地圖包' : '📥 一鍵下載離線地圖包')}
-            </button>
-          ` : ''}
-          <button type="button" class="btn-sm" style="flex:1;min-width:155px;" onclick="downloadStandaloneHtmlFile()">💾 另存單一離線檔 (.html)</button>
-        </div>
-      </div>
-    `;
+    slots.forEach(el => { el.innerHTML = cardHtml; });
   }
 
   async function updateTileCacheStatusUI() {
@@ -2608,73 +2618,14 @@
       offlinePackState.htmlVerified = true;
     }
 
-    renderGlobalOfflinePackUI();
-
-    // Update Map Tab bar as well
-    const titleEl = document.getElementById('tileCacheTitle');
-    const subEl = document.getElementById('tileCacheSub');
-    const btn = document.getElementById('btnDownloadTiles');
-    const progWrap = document.getElementById('mapTabProgWrap');
-    const progFill = document.getElementById('mapTabProgFill');
-    if (!titleEl || !subEl) return;
-
-    if (!('caches' in window)) {
-      titleEl.textContent = '🗺️ 離線向量地圖模式（河川・鐵道・車站內建底圖）';
-      subEl.textContent = '本機檔案模式使用內建向量地圖與手繪動線圖，無網路亦絕不破圖';
-      if (btn) btn.style.display = 'none';
-      if (progWrap) progWrap.style.display = 'none';
-      return;
-    }
-
-    const cachedCount = offlinePackState.cachedTiles;
-    if (offlinePackState.running) {
-      titleEl.textContent = `⏳ 正在下載離線地圖包 (${offlinePackState.pct}%)...`;
-      subEl.textContent = offlinePackState.phaseText || `已快取 ${cachedCount} / ${coreList.length} 張京阪宇治街道圖`;
-      if (progWrap && progFill) {
-        progWrap.style.display = 'block';
-        progFill.style.width = `${offlinePackState.pct}%`;
-      }
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = `⏳ ${offlinePackState.pct}%`;
-      }
-      return;
-    }
-
-    if (progWrap) progWrap.style.display = 'none';
-
-    if (cachedCount >= coreList.length - 3 && offlinePackState.htmlVerified) {
-      titleEl.textContent = `✅ 離線地圖包已就緒（網頁已鎖定＋${cachedCount} 張京阪宇治街道圖）`;
-      subEl.textContent = navigator.onLine
-        ? '關閉網路或重新整理皆不會顯示 Offline，宇治・清水・伏見・心齋橋街道皆可離線瀏覽！'
-        : '🟠 目前無網路：正在使用本機離線街道圖磚 ＋ 河川鐵道底圖（零破圖）';
-      if (btn) {
-        btn.style.display = navigator.onLine ? 'inline-flex' : 'none';
-        btn.textContent = '✅ 已下載完成';
-        btn.disabled = false;
-        btn.style.opacity = '0.88';
-      }
-    } else if (!navigator.onLine) {
-      titleEl.textContent = `🟠 離線地圖運作中（已快取 ${cachedCount}/${coreList.length} 張街道＋內建向量圖）`;
-      subEl.textContent = '無網路絕不破圖！未快取縮放層級自動顯示河川鐵道向量底圖與手繪路線圖';
-      if (btn) btn.style.display = 'none';
-    } else {
-      titleEl.textContent = `📦 離線地圖包（目前已快取 ${cachedCount} / ${coreList.length} 張街道圖）`;
-      subEl.textContent = '點擊右側「一鍵下載離線地圖包」，關掉網路重整也不會出現 Offline！';
-      if (btn) {
-        btn.style.display = 'inline-flex';
-        btn.disabled = false;
-        btn.style.opacity = '1';
-        btn.textContent = '📦 一鍵下載離線地圖包';
-      }
-    }
+    renderOfflinePackSlots();
   }
 
   async function downloadFullOfflinePack(manualClick) {
     if (tilePrecaching) {
       if (manualClick) {
         offlinePackExpanded = true;
-        renderGlobalOfflinePackUI();
+        renderOfflinePackSlots();
       }
       return;
     }
@@ -2697,7 +2648,7 @@
     offlinePackState.totalTiles = coreList.length;
     offlinePackState.pct = 5;
     offlinePackState.phaseText = '步驟 1/3：正在鎖定離線網頁主程式（防止關網出現 Offline）...';
-    renderGlobalOfflinePackUI();
+    renderOfflinePackSlots();
 
     try {
       // Step 1: Lock Offline HTML App Shell into CacheStorage
@@ -2728,16 +2679,8 @@
           }));
           offlinePackState.cachedTiles = done;
           offlinePackState.pct = Math.min(96, 16 + Math.round((done / coreList.length) * 80));
-          offlinePackState.phaseText = `步驟 2/3：正在下載京阪宇治離線街道圖 (${done} / ${coreList.length} 張)...`;
-          renderGlobalOfflinePackUI();
-          const mapProgWrap = document.getElementById('mapTabProgWrap');
-          const mapProgFill = document.getElementById('mapTabProgFill');
-          const titleEl = document.getElementById('tileCacheTitle');
-          if (mapProgWrap && mapProgFill) {
-            mapProgWrap.style.display = 'block';
-            mapProgFill.style.width = `${offlinePackState.pct}%`;
-          }
-          if (titleEl) titleEl.textContent = `⏳ 正在下載離線地圖包 (${done}/${coreList.length} 張・${offlinePackState.pct}%)...`;
+          offlinePackState.phaseText = `步驟 2/3：正在下載離線街道圖 (${done} / ${coreList.length} 張)...`;
+          renderOfflinePackSlots();
         }
       }
 
@@ -3116,7 +3059,9 @@
     const scopeBtn = document.getElementById('btnScopeToggle');
     if (route.hasLocalScope) {
       scopeBtn.style.display = 'inline-flex';
-      scopeBtn.textContent = state.focusLocalOnly ? '🌏 顯示含大阪全線' : '🔍 聚焦京都/宇治區';
+      scopeBtn.textContent = state.focusLocalOnly
+        ? (route.scopeExpandLabel || '🌏 顯示含大阪全線')
+        : (route.scopeLocalLabel || '🔍 聚焦京都/宇治區');
     } else {
       scopeBtn.style.display = 'none';
     }
