@@ -1,4 +1,4 @@
-const APP_CACHE = 'osaka-kyoto-2027-shell-v12';
+const APP_CACHE = 'osaka-kyoto-2027-shell-v13';
 const TILE_CACHE = 'osaka-kyoto-2027-tiles-v4';
 const MAX_TILES = 1000;
 

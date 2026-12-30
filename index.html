@@ -42,21 +42,14 @@
       overflow-x: clip;
     }
 
-    /* Smart Auto-Hide Sticky Header (往下滑收起，往上看才浮現) */
+    /* Static Top Header: 固定留在網頁最頂端（往下滑自然捲走，往回滑不會半路彈出擋畫面） */
     .top-header {
-      position: sticky;
-      top: 0;
-      z-index: 45;
+      position: relative;
+      z-index: 10;
       background: #182F49;
       color: #FAF7F2;
       padding: 10px 14px 11px;
-      box-shadow: 0 4px 14px rgba(15, 29, 46, 0.2);
-      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: transform;
-    }
-    .top-header.header-hidden {
-      transform: translateY(-105%);
-      pointer-events: none;
+      box-shadow: 0 3px 10px rgba(15, 29, 46, 0.14);
     }
 
     /* Font Size Slider Bar at Very Top */
@@ -142,18 +135,17 @@
     }
     .net-badge.offline .net-dot { background: #F59E0B; }
 
-    /* Independent Sticky Day Strip Layer (Tab 1 Only - Separate from Dark-Blue Top Header) */
+    /* Independent Sticky Day Strip Layer (Tab 1 Only - Pins flush at top: 0 when scrolling past header) */
     .day-strip-layer {
       position: sticky;
-      top: var(--sticky-day-top, 0px);
+      top: 0;
       z-index: 42;
-      background: rgba(246, 242, 233, 0.96);
+      background: rgba(246, 242, 233, 0.97);
       -webkit-backdrop-filter: blur(8px);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid #DFD7C7;
       padding: 8px 14px;
       box-shadow: 0 2px 8px rgba(24, 47, 73, 0.06);
-      transition: top 0.26s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .day-strip {
       display: flex;
@@ -1000,7 +992,7 @@
     <div class="header-row">
       <div style="min-width:0;">
         <h1 class="app-title">大阪・宇治・京都 5日隨身通</h1>
-        <p class="app-subtitle">2027/01/06(三)–01/10(日)｜心齋橋連住4晚・上滑顯示選單</p>
+        <p class="app-subtitle">2027/01/06(三)–01/10(日)｜心齋橋連住4晚・離線可用</p>
       </div>
       <div id="netBadge" class="net-badge" title="網路與離線快取狀態">
         <span class="net-dot"></span>
@@ -1359,15 +1351,6 @@
   }
 
   // ===================== FONT SCALE SLIDER (90% ~ 150%) =====================
-  function syncStickyDayTop() {
-    const header = document.getElementById('topHeader');
-    const layer = document.getElementById('dayStripLayer');
-    if (!header || !layer) return;
-    const isHidden = header.classList.contains('header-hidden');
-    const topPx = isHidden ? 0 : header.offsetHeight;
-    layer.style.setProperty('--sticky-day-top', topPx + 'px');
-  }
-
   function setFontScale(pct) {
     const clean = Math.max(90, Math.min(150, Number(pct) || 100));
     state.fontScale = clean;
@@ -1378,33 +1361,7 @@
     if (slider && Number(slider.value) !== clean) slider.value = clean;
     if (label) label.textContent = clean + '%';
     saveState();
-    requestAnimationFrame(syncStickyDayTop);
   }
-
-  // ===================== SMART AUTO-HIDE HEADER ON SCROLL =====================
-  (function setupSmartHeader() {
-    let lastY = window.scrollY || 0;
-    let ticking = false;
-    window.addEventListener('scroll', () => {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(() => {
-        const curY = window.scrollY || 0;
-        const header = document.getElementById('topHeader');
-        if (header) {
-          if (curY <= 48 || curY < lastY - 7) {
-            header.classList.remove('header-hidden');
-            syncStickyDayTop();
-          } else if (curY > lastY + 9 && curY > 88) {
-            header.classList.add('header-hidden');
-            syncStickyDayTop();
-          }
-        }
-        lastY = curY;
-        ticking = false;
-      });
-    }, { passive: true });
-  })();
 
   // ===================== EXPAND / COLLAPSE ALL HELPER =====================
   function toggleAllFolds(containerId) {
@@ -1780,8 +1737,6 @@
     });
     const dayLayer = document.getElementById('dayStripLayer');
     if (dayLayer) dayLayer.style.display = (tabId === 'itinerary') ? 'block' : 'none';
-    document.getElementById('topHeader').classList.remove('header-hidden');
-    syncStickyDayTop();
     if (tabId === 'map') requestAnimationFrame(() => renderMapTab());
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -2339,7 +2294,7 @@
     return { x, y };
   }
 
-  const APP_SHELL_CACHE_NAME = 'osaka-kyoto-2027-shell-v12';
+  const APP_SHELL_CACHE_NAME = 'osaka-kyoto-2027-shell-v13';
   let offlinePackExpanded = false;
   const offlinePackState = {
     running: false,
@@ -3984,7 +3939,6 @@
     if (state.currentTab === 'map') renderMapTab();
   });
   window.addEventListener('resize', () => {
-    syncStickyDayTop();
     if (state.currentTab === 'map') renderInteractiveRouteCanvas();
   });
 
@@ -4009,7 +3963,6 @@
   // ===================== INIT =====================
   (function init() {
     setFontScale(state.fontScale || 100);
-    syncStickyDayTop();
     document.getElementById('fxRateInput').value = state.fxRate;
     updateNetworkBadge();
     selectDay(state.currentDay || 3);
