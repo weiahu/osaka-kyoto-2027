@@ -1164,11 +1164,11 @@
       <div class="calc-grid" style="margin-top:8px;">
         <div>
           <label class="field-label" for="jpyInput">日圓金額 (JPY ¥)</label>
-          <input id="jpyInput" type="number" inputmode="decimal" class="field-input" value="5000" oninput="convertFromJpy()" />
+          <input id="jpyInput" type="text" inputmode="decimal" autocomplete="off" class="field-input" value="5,000" oninput="convertFromJpy(true)" />
         </div>
         <div>
           <label class="field-label" for="twdInput">折合台幣 (TWD NT$)</label>
-          <input id="twdInput" type="number" inputmode="decimal" class="field-input" value="1017" oninput="convertFromTwd()" />
+          <input id="twdInput" type="text" inputmode="decimal" autocomplete="off" class="field-input" value="1,017" oninput="convertFromTwd(true)" />
         </div>
       </div>
       <div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
@@ -1190,23 +1190,28 @@
       <p class="card-desc" style="font-size:0.8rem;margin-bottom:8px;">自動連動上方即時匯率，算出店內先付與機場退稅後實付</p>
       <div class="calc-grid">
         <div>
-          <label class="field-label" for="taxGrossInput">店內標示含稅總額 (JPY)</label>
-          <input id="taxGrossInput" type="number" inputmode="numeric" class="field-input" value="11000" oninput="calcTaxRefund()" />
+          <label class="field-label" for="taxGrossInput">店內標示含稅總額 (JPY ¥)</label>
+          <input id="taxGrossInput" type="text" inputmode="numeric" autocomplete="off" class="field-input" value="11,000" oninput="calcTaxRefund(true)" />
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">
+            <button type="button" class="btn-sm" style="padding:3px 9px;min-height:28px;font-size:0.75rem;" onclick="quickTaxJpy(5500)">¥5,500</button>
+            <button type="button" class="btn-sm" style="padding:3px 9px;min-height:28px;font-size:0.75rem;" onclick="quickTaxJpy(11000)">¥11,000</button>
+            <button type="button" class="btn-sm" style="padding:3px 9px;min-height:28px;font-size:0.75rem;" onclick="quickTaxJpy(33000)">¥33,000</button>
+          </div>
         </div>
         <div>
           <label class="field-label" for="taxRateSelect">消費稅率</label>
-          <select id="taxRateSelect" class="field-input" onchange="calcTaxRefund()">
+          <select id="taxRateSelect" class="field-input" onchange="calcTaxRefund(false)">
             <option value="0.10">10%（一般品・藥妝・電器）</option>
             <option value="0.08">8%（食品・飲料外帶）</option>
           </select>
         </div>
         <div>
           <label class="field-label" for="couponSelect">店家優惠券折扣</label>
-          <select id="couponSelect" class="field-input" onchange="calcTaxRefund()">
+          <select id="couponSelect" class="field-input" onchange="calcTaxRefund(false)">
             <option value="0">無優惠券折扣 (0%)</option>
             <option value="0.03">3% OFF 優惠券</option>
-            <option value="0.05">5% OFF（百貨/唐吉1萬）</option>
-            <option value="0.07">7% OFF（Bic/唐吉3萬/藥妝）</option>
+            <option value="0.05">5% OFF（百貨/唐吉 ¥10,000）</option>
+            <option value="0.07">7% OFF（Bic/唐吉 ¥30,000/藥妝）</option>
             <option value="0.08">8% OFF 優惠券</option>
           </select>
         </div>
@@ -1222,7 +1227,7 @@
       </summary>
       <div class="section-fold-body" style="display:grid;gap:6px;">
         <div><strong>1. 市區先付含稅全額：</strong>結帳出示護照登錄免稅，現場須<strong>先付含稅價</strong>，出境當天於關西機場（KIX）過海關確認後才退回消費稅。</div>
-        <div><strong>2. 三大放寬：</strong>一般品＋消耗品合併未稅滿 <strong>¥5,000</strong>（10% 稅率含稅滿 ¥5,500）即可；取消 50 萬上限；<strong>取消防拆密封袋</strong>。</div>
+        <div><strong>2. 三大放寬：</strong>一般品＋消耗品合併未稅滿 <strong>¥5,000</strong>（10% 稅率含稅滿 <strong>¥5,500</strong>）即可；取消 <strong>¥500,000</strong> 上限；<strong>取消防拆密封袋</strong>。</div>
         <div style="color:#B91C1C;font-weight:800;">⚠️ 最重要鐵律：1/10 回程務必在「托運行李前」先完成機場海關退稅確認！（建議 08:30–09:00 抵達關西機場）</div>
       </div>
     </details>
@@ -2304,7 +2309,7 @@
     return { x, y };
   }
 
-  const APP_SHELL_CACHE_NAME = 'osaka-kyoto-2027-shell-v10';
+  const APP_SHELL_CACHE_NAME = 'osaka-kyoto-2027-shell-v11';
   let offlinePackExpanded = false;
   const offlinePackState = {
     running: false,
@@ -3786,14 +3791,87 @@
     renderFxStatusUI();
   }
 
-  function convertFromJpy() {
-    const jpy = parseFloat(document.getElementById('jpyInput').value) || 0;
-    document.getElementById('twdInput').value = Math.round(jpy * state.fxRate);
+  function fmtComma(num) {
+    const n = Number(num);
+    if (!Number.isFinite(n)) return '0';
+    const rounded = Math.round(n);
+    const sign = rounded < 0 ? '-' : '';
+    return sign + String(Math.abs(rounded)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   }
 
-  function convertFromTwd() {
-    const twd = parseFloat(document.getElementById('twdInput').value) || 0;
-    document.getElementById('jpyInput').value = state.fxRate > 0 ? Math.round(twd / state.fxRate) : 0;
+  function parseCommaNum(str) {
+    if (str === null || str === undefined) return 0;
+    const cleaned = String(str).replace(/,/g, '').trim();
+    const n = parseFloat(cleaned);
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  function formatLiveCommaInput(el, allowDecimal, preserveCursor) {
+    if (!el) return 0;
+    const raw = el.value;
+    const selStart = (preserveCursor && typeof el.selectionStart === 'number') ? el.selectionStart : raw.length;
+
+    let charsBeforeCursor = 0;
+    for (let i = 0; i < selStart; i++) {
+      if (/[0-9.]/.test(raw[i])) charsBeforeCursor++;
+    }
+
+    let cleaned = '';
+    let hasDot = false;
+    for (let i = 0; i < raw.length; i++) {
+      const ch = raw[i];
+      if (ch >= '0' && ch <= '9') {
+        cleaned += ch;
+      } else if (allowDecimal && ch === '.' && !hasDot) {
+        cleaned += '.';
+        hasDot = true;
+      }
+    }
+
+    if (cleaned === '') {
+      if (el.value !== '') el.value = '';
+      return 0;
+    }
+
+    const parts = cleaned.split('.');
+    let intPart = parts[0].replace(/^0+(?=\d)/, '');
+    if (intPart === '' && parts.length > 1) intPart = '0';
+    const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    const formatted = parts.length > 1 ? `${formattedInt}.${parts[1]}` : formattedInt;
+
+    if (el.value !== formatted) {
+      el.value = formatted;
+      if (preserveCursor && document.activeElement === el) {
+        try {
+          let newPos = 0;
+          let seen = 0;
+          while (newPos < formatted.length && seen < charsBeforeCursor) {
+            if (formatted[newPos] !== ',') seen++;
+            newPos++;
+          }
+          el.setSelectionRange(newPos, newPos);
+        } catch (_) {}
+      }
+    }
+
+    return parseCommaNum(formatted);
+  }
+
+  function convertFromJpy(fromInput) {
+    const jpyEl = document.getElementById('jpyInput');
+    const twdEl = document.getElementById('twdInput');
+    if (!jpyEl || !twdEl) return;
+    const jpy = formatLiveCommaInput(jpyEl, true, !!fromInput);
+    twdEl.value = jpyEl.value.trim() === '' ? '' : fmtComma(Math.round(jpy * state.fxRate));
+  }
+
+  function convertFromTwd(fromInput) {
+    const twdEl = document.getElementById('twdInput');
+    const jpyEl = document.getElementById('jpyInput');
+    if (!twdEl || !jpyEl) return;
+    const twd = formatLiveCommaInput(twdEl, true, !!fromInput);
+    const jpy = state.fxRate > 0 ? Math.round(twd / state.fxRate) : 0;
+    jpyEl.value = twdEl.value.trim() === '' ? '' : fmtComma(jpy);
   }
 
   function updateFxRateManual() {
@@ -3803,18 +3881,26 @@
       state.fxManual = true;
       saveState();
       renderFxStatusUI();
-      convertFromJpy();
-      calcTaxRefund();
+      convertFromJpy(false);
+      calcTaxRefund(false);
     }
   }
 
   function quickJpy(val) {
-    document.getElementById('jpyInput').value = val;
-    convertFromJpy();
+    const el = document.getElementById('jpyInput');
+    if (el) el.value = fmtComma(val);
+    convertFromJpy(false);
   }
 
-  function calcTaxRefund() {
-    const gross = parseFloat(document.getElementById('taxGrossInput').value) || 0;
+  function quickTaxJpy(val) {
+    const el = document.getElementById('taxGrossInput');
+    if (el) el.value = fmtComma(val);
+    calcTaxRefund(false);
+  }
+
+  function calcTaxRefund(fromInput) {
+    const grossEl = document.getElementById('taxGrossInput');
+    const gross = formatLiveCommaInput(grossEl, false, !!fromInput);
     const taxRate = parseFloat(document.getElementById('taxRateSelect').value) || 0.10;
     const coupon = parseFloat(document.getElementById('couponSelect').value) || 0;
 
@@ -3822,20 +3908,21 @@
     const netBeforeTax = Math.round(discountedGross / (1 + taxRate));
     const eligible = netBeforeTax >= 5000;
     const refundJpy = eligible ? (discountedGross - netBeforeTax) : 0;
+    const refundTwd = Math.round(refundJpy * state.fxRate);
     const finalJpy = discountedGross - refundJpy;
     const finalTwd = Math.round(finalJpy * state.fxRate);
     const payInStoreTwd = Math.round(discountedGross * state.fxRate);
 
     document.getElementById('taxCalcOutput').innerHTML = `
-      <div style="font-size:0.85rem;line-height:1.55;">
-        <div>門檻判定：<strong>${eligible ? '✅ 可退稅 (未稅 ¥' + netBeforeTax.toLocaleString() + ')' : '❌ 未滿未稅 ¥5,000 (¥' + netBeforeTax.toLocaleString() + ')'}</strong></div>
-        <div>① 店內先付：<strong>¥${discountedGross.toLocaleString()}</strong> (約 NT$${payInStoreTwd.toLocaleString()})</div>
-        <div>② 機場退回：<strong>- ¥${refundJpy.toLocaleString()}</strong></div>
+      <div style="font-size:0.85rem;line-height:1.58;">
+        <div>門檻判定：<strong>${eligible ? '✅ 可退稅 (未稅 ¥' + fmtComma(netBeforeTax) + ')' : '❌ 未滿未稅 ¥5,000 (未稅 ¥' + fmtComma(netBeforeTax) + ')'}</strong></div>
+        <div>① 店內先付：<strong>¥${fmtComma(discountedGross)}</strong> (約 NT$${fmtComma(payInStoreTwd)})</div>
+        <div>② 機場退回：<strong>- ¥${fmtComma(refundJpy)}</strong> (約 NT$${fmtComma(refundTwd)})</div>
       </div>
       <div style="text-align:right;">
         <div style="font-size:0.76rem;color:#CBD5E1;">退稅後最終實付 (匯率 ${state.fxRate})</div>
-        <div class="result-big">¥${finalJpy.toLocaleString()}</div>
-        <div style="font-size:0.86rem;font-weight:800;">約 NT$${finalTwd.toLocaleString()}</div>
+        <div class="result-big">¥${fmtComma(finalJpy)}</div>
+        <div style="font-size:0.86rem;font-weight:800;">約 NT$${fmtComma(finalTwd)}</div>
       </div>
     `;
   }
